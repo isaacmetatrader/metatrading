@@ -378,6 +378,104 @@ async def get_economic_strength(currency: str):
     finally:
         await economic_engine.close()
 
+@api_router.get("/config")
+async def get_robot_configuration():
+    """Get current robot configuration"""
+    config = config_manager.get_config()
+    active_features = config_manager.get_active_features()
+    complexity_score = config_manager.get_feature_complexity_score()
+    
+    return {
+        "config": config.to_dict(),
+        "active_features": active_features,
+        "complexity_score": complexity_score,
+        "total_features": len(active_features),
+        "active_count": sum(active_features.values())
+    }
+
+@api_router.post("/config")
+async def update_robot_configuration(config_updates: dict):
+    """Update robot configuration"""
+    success = config_manager.update_config(config_updates)
+    
+    if success:
+        new_config = config_manager.get_config()
+        complexity_score = config_manager.get_feature_complexity_score()
+        
+        return {
+            "success": True,
+            "message": "Configuration updated successfully",
+            "config": new_config.to_dict(),
+            "complexity_score": complexity_score
+        }
+    else:
+        return {
+            "success": False,
+            "message": "Failed to update configuration"
+        }
+
+@api_router.get("/config/presets")
+async def get_configuration_presets():
+    """Get predefined configuration presets"""
+    return {
+        "simple": {
+            "name": "Simple Trading",
+            "description": "Basic strategy with minimal complexity",
+            "complexity": 3,
+            "config": config_manager.get_simple_preset()
+        },
+        "advanced": {
+            "name": "Advanced Trading",
+            "description": "Full technical analysis with moderate complexity",
+            "complexity": 7,
+            "config": config_manager.get_advanced_preset()
+        },
+        "professional": {
+            "name": "Professional Trading",
+            "description": "All features enabled for maximum performance",
+            "complexity": 10,
+            "config": config_manager.get_professional_preset()
+        }
+    }
+
+@api_router.post("/config/preset/{preset_name}")
+async def apply_configuration_preset(preset_name: str):
+    """Apply a predefined configuration preset"""
+    presets = {
+        "simple": config_manager.get_simple_preset(),
+        "advanced": config_manager.get_advanced_preset(),
+        "professional": config_manager.get_professional_preset()
+    }
+    
+    if preset_name not in presets:
+        raise HTTPException(status_code=400, detail="Invalid preset name")
+    
+    success = config_manager.update_config(presets[preset_name])
+    
+    if success:
+        return {
+            "success": True,
+            "message": f"{preset_name.title()} preset applied successfully",
+            "config": config_manager.get_config().to_dict(),
+            "complexity_score": config_manager.get_feature_complexity_score()
+        }
+    else:
+        return {
+            "success": False,
+            "message": "Failed to apply preset"
+        }
+
+@api_router.post("/config/reset")
+async def reset_configuration():
+    """Reset configuration to defaults"""
+    config_manager.reset_to_defaults()
+    return {
+        "success": True,
+        "message": "Configuration reset to defaults",
+        "config": config_manager.get_config().to_dict(),
+        "complexity_score": config_manager.get_feature_complexity_score()
+    }
+
 @api_router.get("/performance")
 async def get_performance_metrics():
     """Get comprehensive performance metrics"""
