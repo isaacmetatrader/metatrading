@@ -186,8 +186,8 @@ class AdvancedTradingRobotTester:
                 
                 # Market conditions fields
                 required_fields = [
-                    'symbol', 'overall_condition', 'is_trending', 'volatility_suitable',
-                    'time_window_open', 'news_restriction', 'volume_adequate', 'structure_clear'
+                    'overall_condition', 'is_trending', 'volatility_suitable',
+                    'time_window_open', 'news_restriction', 'volume_adequate', 'market_structure_favorable'
                 ]
                 success = all(field in data for field in required_fields)
                 
