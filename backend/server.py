@@ -693,6 +693,7 @@ async def get_current_leverage_for_symbol(symbol: str):
             "recommended_leverage": leverage,
             "leverage_type": "DYNAMIC" if config.enable_dynamic_leverage else "MANUAL",
             "probability_tier": (
+                "ULTRA_HIGH" if probability.success_probability >= config.min_probability_for_ultra_high_leverage else
                 "VERY_HIGH" if probability.success_probability >= 0.90 else
                 "HIGH" if probability.success_probability >= config.min_probability_for_high_leverage else
                 "NORMAL"
