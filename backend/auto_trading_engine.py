@@ -290,13 +290,21 @@ class AutoTradingEngine:
                     len(engine.positions)
                 )))
         
+        # Create a simple trading status object from should_stop_trading result
+        class TradingStatus:
+            def __init__(self, should_stop_result):
+                should_stop, reason = should_stop_result
+                self.trading_allowed = not should_stop
+                self.reason = reason
+        
         risk_metrics = RiskMetrics(self.trading_engine)
+        trading_status = TradingStatus(self.trading_engine.should_stop_trading())
         positions_count = len([p for p in self.trading_engine.positions if p.get('auto_trade', False)])
         
         # Calcular probabilidades por categoría
         technical_prob, technical_reasons = self.calculate_technical_probability(indicators, signal, conditions)
         fundamental_prob, fundamental_reasons = self.calculate_fundamental_probability(fundamental_analysis)
-        market_prob, market_reasons = self.calculate_market_conditions_probability(conditions, self.trading_engine.should_stop_trading())
+        market_prob, market_reasons = self.calculate_market_conditions_probability(conditions, trading_status)
         risk_prob, risk_reasons = self.calculate_risk_probability(risk_metrics, positions_count)
         
         # Calcular probabilidad general (weighted average)
