@@ -164,7 +164,7 @@ frontend:
     status_history:
         - working: "NA"
           agent: "main"
-          comment: "Added comprehensive auto-trading control panel with START/STOP buttons, status indicators, and metrics display"
+          comment: "Auto-trading controls implemented with START/STOP buttons, status display, and metrics"
 
   - task: "Add auto-trading status display and metrics"
     implemented: true
