@@ -653,7 +653,10 @@ async def update_leverage_settings(leverage_settings: dict):
                     "enable_dynamic_leverage": new_config.enable_dynamic_leverage,
                     "min_probability_for_high_leverage": new_config.min_probability_for_high_leverage,
                     "leverage_multiplier_high_prob": new_config.leverage_multiplier_high_prob,
-                    "leverage_multiplier_very_high_prob": new_config.leverage_multiplier_very_high_prob
+                    "leverage_multiplier_very_high_prob": new_config.leverage_multiplier_very_high_prob,
+                    "min_probability_for_ultra_high_leverage": new_config.min_probability_for_ultra_high_leverage,
+                    "leverage_multiplier_ultra_high_prob": new_config.leverage_multiplier_ultra_high_prob,
+                    "absolute_max_leverage": new_config.absolute_max_leverage
                 }
             }
         else:
