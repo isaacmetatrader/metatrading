@@ -319,6 +319,171 @@ class TradingRobotAPITester:
         
         return all_success
 
+    def test_auto_trading_start(self):
+        """Test starting the auto-trading engine"""
+        response, error = self.make_request('POST', 'auto-trading/start')
+        if response and response.status_code == 200:
+            data = response.json()
+            success = data.get('success', False)
+            status = data.get('status', {})
+            
+            if success:
+                is_active = status.get('is_active', False)
+                details = f"- Auto-trading started, Active: {is_active}"
+                success = is_active  # Verify it's actually active
+            else:
+                details = f"- Failed to start: {data.get('message', 'Unknown error')}"
+            
+            return self.log_test("Auto-Trading Start", success, details)
+        return self.log_test("Auto-Trading Start", False, f"- {error}")
+
+    def test_auto_trading_status(self):
+        """Test getting auto-trading status and metrics"""
+        response, error = self.make_request('GET', 'auto-trading/status')
+        if response and response.status_code == 200:
+            data = response.json()
+            status = data.get('status', {})
+            
+            required_fields = ['is_active', 'total_auto_trades', 'successful_auto_trades', 'auto_win_rate']
+            success = all(field in status for field in required_fields)
+            
+            if success:
+                is_active = status.get('is_active', False)
+                total_trades = status.get('total_auto_trades', 0)
+                win_rate = status.get('auto_win_rate', 0.0)
+                engine_active = data.get('engine_active', False)
+                
+                details = f"- Active: {is_active}, Engine: {engine_active}, Trades: {total_trades}, Win Rate: {win_rate:.1%}"
+                
+                # Validate data types and ranges
+                if not isinstance(total_trades, int) or total_trades < 0:
+                    success = False
+                    details += " [Invalid total_trades]"
+                elif not isinstance(win_rate, (int, float)) or not (0 <= win_rate <= 1):
+                    success = False
+                    details += " [Invalid win_rate]"
+            else:
+                details = f"- Missing required fields in status"
+            
+            return self.log_test("Auto-Trading Status", success, details)
+        return self.log_test("Auto-Trading Status", False, f"- {error}")
+
+    def test_auto_trading_evaluations(self):
+        """Test getting current probability evaluations for all trading pairs"""
+        response, error = self.make_request('GET', 'auto-trading/evaluations')
+        if response and response.status_code == 200:
+            data = response.json()
+            evaluations = data.get('evaluations', {})
+            timestamp = data.get('timestamp')
+            engine_active = data.get('engine_active', False)
+            
+            # Check if we have evaluations for all trading pairs
+            success = True
+            missing_pairs = []
+            
+            for symbol in self.trading_pairs:
+                if symbol not in evaluations:
+                    missing_pairs.append(symbol)
+                    success = False
+                else:
+                    eval_data = evaluations[symbol]
+                    required_eval_fields = ['symbol', 'buy_probability', 'sell_probability', 'hold_probability']
+                    if not all(field in eval_data for field in required_eval_fields):
+                        success = False
+                        break
+                    
+                    # Validate probability values (should sum to ~1.0)
+                    buy_prob = eval_data.get('buy_probability', 0)
+                    sell_prob = eval_data.get('sell_probability', 0)
+                    hold_prob = eval_data.get('hold_probability', 0)
+                    total_prob = buy_prob + sell_prob + hold_prob
+                    
+                    if not (0.95 <= total_prob <= 1.05):  # Allow small floating point errors
+                        success = False
+                        break
+            
+            if success:
+                eval_count = len(evaluations)
+                details = f"- Got evaluations for {eval_count}/{len(self.trading_pairs)} pairs, Engine: {engine_active}"
+                if timestamp:
+                    details += f", Timestamp: {timestamp[:19]}"
+            else:
+                if missing_pairs:
+                    details = f"- Missing evaluations for: {', '.join(missing_pairs)}"
+                else:
+                    details = f"- Invalid evaluation data structure"
+            
+            return self.log_test("Auto-Trading Evaluations", success, details)
+        return self.log_test("Auto-Trading Evaluations", False, f"- {error}")
+
+    def test_auto_trading_stop(self):
+        """Test stopping the auto-trading engine"""
+        response, error = self.make_request('POST', 'auto-trading/stop')
+        if response and response.status_code == 200:
+            data = response.json()
+            success = data.get('success', False)
+            status = data.get('status', {})
+            
+            if success:
+                is_active = status.get('is_active', True)  # Should be False after stopping
+                details = f"- Auto-trading stopped, Active: {is_active}"
+                success = not is_active  # Verify it's actually stopped
+            else:
+                details = f"- Failed to stop: {data.get('message', 'Unknown error')}"
+            
+            return self.log_test("Auto-Trading Stop", success, details)
+        return self.log_test("Auto-Trading Stop", False, f"- {error}")
+
+    def test_auto_trading_integration(self):
+        """Test complete auto-trading workflow integration"""
+        print("\n🤖 Testing Auto-Trading Integration Workflow...")
+        
+        # Step 1: Start auto-trading
+        start_success = self.test_auto_trading_start()
+        if not start_success:
+            return self.log_test("Auto-Trading Integration", False, "- Failed to start auto-trading")
+        
+        # Step 2: Wait a moment for initialization
+        time.sleep(2)
+        
+        # Step 3: Check status after starting
+        status_response, error = self.make_request('GET', 'auto-trading/status')
+        if not status_response or status_response.status_code != 200:
+            return self.log_test("Auto-Trading Integration", False, "- Cannot get status after start")
+        
+        status_data = status_response.json()
+        status = status_data.get('status', {})
+        is_active_after_start = status.get('is_active', False)
+        
+        # Step 4: Get evaluations while active
+        eval_response, error = self.make_request('GET', 'auto-trading/evaluations')
+        evaluations_working = eval_response and eval_response.status_code == 200
+        
+        # Step 5: Stop auto-trading
+        stop_success = self.test_auto_trading_stop()
+        
+        # Step 6: Verify status after stopping
+        time.sleep(1)
+        final_status_response, error = self.make_request('GET', 'auto-trading/status')
+        is_active_after_stop = False
+        if final_status_response and final_status_response.status_code == 200:
+            final_data = final_status_response.json()
+            final_status = final_data.get('status', {})
+            is_active_after_stop = final_status.get('is_active', True)
+        
+        # Evaluate overall integration success
+        integration_success = (
+            start_success and 
+            is_active_after_start and 
+            evaluations_working and 
+            stop_success and 
+            not is_active_after_stop
+        )
+        
+        details = f"- Start: {start_success}, Active: {is_active_after_start}, Evals: {evaluations_working}, Stop: {stop_success}, Stopped: {not is_active_after_stop}"
+        
+        return self.log_test("Auto-Trading Integration", integration_success, details)
+
     def test_risk_management_enforcement(self):
         """Test that risk management rules are enforced"""
         print("\n🛡️ Testing Risk Management Enforcement...")
