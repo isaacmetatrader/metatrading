@@ -1101,12 +1101,15 @@ const AdvancedTradingDashboard = () => {
                         <div key={symbol} className="text-center">
                           <div className="text-sm font-semibold text-gray-300">{symbol}</div>
                           <div className={`text-2xl font-bold ${
-                            leverage.recommended_leverage >= 5 ? 'text-red-400' :
+                            leverage.recommended_leverage >= 50 ? 'text-purple-400' :
+                            leverage.recommended_leverage >= 10 ? 'text-red-400' :
+                            leverage.recommended_leverage >= 5 ? 'text-orange-400' :
                             leverage.recommended_leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
                           }`}>
                             {leverage.recommended_leverage?.toFixed(1)}x
                           </div>
                           <div className={`text-xs px-2 py-1 rounded ${
+                            leverage.probability_tier === 'ULTRA_HIGH' ? 'bg-purple-600' :
                             leverage.probability_tier === 'VERY_HIGH' ? 'bg-red-600' :
                             leverage.probability_tier === 'HIGH' ? 'bg-yellow-600' : 'bg-blue-600'
                           }`}>
