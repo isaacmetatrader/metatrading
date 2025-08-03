@@ -1005,6 +1005,36 @@ async def startup_event():
     logger.info("Advanced Trading Robot v2.0 initialized successfully")
     logger.info("Features: EMA Trend Filter, ATR Volatility, ROC Momentum, Volume Confirmation")
     logger.info("Risk Management: Dynamic TP/SL, Trailing Stops, Drawdown Protection")
+    
+    # Start auto-trading background task
+    asyncio.create_task(auto_trading_background_task())
+
+async def auto_trading_background_task():
+    """Background task to run auto-trading analysis and execution"""
+    logger.info("🤖 Auto-trading background task started")
+    
+    while True:
+        try:
+            if auto_engine.is_active:
+                await auto_engine.auto_trade_cycle()
+                
+                # Broadcast auto-trading status update
+                try:
+                    status = auto_engine.get_auto_trading_status()
+                    await manager.broadcast(json.dumps({
+                        "type": "auto_trading_update",
+                        "status": status.dict() if hasattr(status, 'dict') else status.__dict__,
+                        "timestamp": datetime.now().isoformat()
+                    }, cls=DateTimeEncoder))
+                except Exception as broadcast_error:
+                    logger.error(f"Error broadcasting auto-trading update: {broadcast_error}")
+            
+            # Wait before next cycle (auto_engine.evaluation_interval seconds)
+            await asyncio.sleep(getattr(auto_engine, 'evaluation_interval', 60))
+            
+        except Exception as e:
+            logger.error(f"Error in auto-trading background task: {e}")
+            await asyncio.sleep(30)  # Wait 30 seconds on error before retrying
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
