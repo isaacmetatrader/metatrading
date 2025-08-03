@@ -338,6 +338,7 @@ const AdvancedTradingDashboard = () => {
         if (Date.now() % 30000 < 5000) {
           fetchEconomicIntelligence();
           fetchCurrentEvaluations();
+          fetchCurrentLeverages();
         }
       }, 5000); // Update every 5 seconds
       
