@@ -123,6 +123,56 @@ const AdvancedTradingDashboard = () => {
     }
   };
 
+  // Auto-trading control functions
+  const startAutoTrading = async () => {
+    try {
+      const response = await axios.post(`${API}/auto-trading/start`);
+      if (response.data.success) {
+        console.log('Auto-trading started:', response.data.message);
+        await fetchAutoTradingStatus();
+      } else {
+        alert(`Failed to start auto-trading: ${response.data.message}`);
+      }
+    } catch (error) {
+      console.error('Error starting auto-trading:', error);
+      alert('Error starting auto-trading. Check console for details.');
+    }
+  };
+
+  const stopAutoTrading = async () => {
+    try {
+      const response = await axios.post(`${API}/auto-trading/stop`);
+      if (response.data.success) {
+        console.log('Auto-trading stopped:', response.data.message);
+        await fetchAutoTradingStatus();
+      } else {
+        alert(`Failed to stop auto-trading: ${response.data.message}`);
+      }
+    } catch (error) {
+      console.error('Error stopping auto-trading:', error);
+      alert('Error stopping auto-trading. Check console for details.');
+    }
+  };
+
+  const fetchAutoTradingStatus = async () => {
+    try {
+      const response = await axios.get(`${API}/auto-trading/status`);
+      setAutoTradingStatus(response.data.status);
+      setAutoTradingHistory(response.data.history || []);
+    } catch (error) {
+      console.error('Error fetching auto-trading status:', error);
+    }
+  };
+
+  const fetchCurrentEvaluations = async () => {
+    try {
+      const response = await axios.get(`${API}/auto-trading/evaluations`);
+      setCurrentEvaluations(response.data.evaluations || {});
+    } catch (error) {
+      console.error('Error fetching current evaluations:', error);
+    }
+  };
+
   // Fetch economic intelligence data
   const fetchEconomicIntelligence = useCallback(async () => {
     try {
