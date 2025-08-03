@@ -1253,6 +1253,13 @@ class TradingRobotAPITester:
         self.test_leverage_boundary_conditions()
         self.test_current_leverage_for_symbols()
         self.test_leverage_calculation_tiers()
+        
+        # ULTRA HIGH Leverage Tests (NEW)
+        print("\n🚀 Testing ULTRA HIGH Leverage (98%+ Probability)...")
+        self.test_ultra_high_leverage_edge_cases()
+        self.test_ultra_high_leverage_absolute_max_enforcement()
+        self.test_ultra_high_leverage_probability_boundaries()
+        
         self.test_leverage_integration_workflow()
         
         # Trading Tests
