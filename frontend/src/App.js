@@ -944,6 +944,17 @@ const AdvancedTradingDashboard = () => {
                 <span>🚪</span>
                 <span>Logout</span>
               </button>
+
+              {/* PWA Install Button */}
+              {showInstallPrompt && !isStandalone && (
+                <button
+                  onClick={handleInstallPWA}
+                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-all duration-200 hover:transform hover:scale-105 flex items-center space-x-2 animate-pulse"
+                >
+                  <span>📱</span>
+                  <span>Instalar App</span>
+                </button>
+              )}
             </div>
           </div>
           
