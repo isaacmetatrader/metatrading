@@ -927,6 +927,15 @@ class TradingRobotAPITester:
         self.test_auto_trading_evaluations()  # Test evaluations endpoint
         self.test_auto_trading_integration()  # Full workflow test
         
+        # Leverage Management Tests
+        print("\n⚖️ Testing Leverage Management...")
+        self.test_leverage_settings_get()
+        self.test_leverage_settings_update()
+        self.test_leverage_boundary_conditions()
+        self.test_current_leverage_for_symbols()
+        self.test_leverage_calculation_tiers()
+        self.test_leverage_integration_workflow()
+        
         # Trading Tests
         print("\n💰 Testing Trading Operations...")
         self.test_trade_execution()
