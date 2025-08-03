@@ -451,6 +451,11 @@ const AdvancedTradingDashboard = () => {
     }
   };
 
+  // Check for existing session on component mount
+  useEffect(() => {
+    checkExistingSession();
+  }, []);
+
   // Initialize dashboard
   useEffect(() => {
     connectAdvancedMT5();
