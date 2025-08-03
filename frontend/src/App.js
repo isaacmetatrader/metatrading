@@ -665,9 +665,66 @@ const AdvancedTradingDashboard = () => {
         
         {/* Enhanced Header with Configuration Control */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-center mb-2">
-            🚀 Advanced Intraday Trading Robot v2.0
-          </h1>
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">
+                Advanced Intraday Trading Robot v2.0
+              </h1>
+              <div className="flex items-center mt-2 space-x-4 text-sm">
+                <div className="flex items-center text-gray-400">
+                  <div className="w-2 h-2 bg-green-500 rounded-full mr-2"></div>
+                  Account: <span className="text-blue-400 ml-1 font-mono">{loginCredentials.account}</span>
+                </div>
+                <div className="text-gray-400">•</div>
+                <div className="text-gray-400">
+                  Server: <span className="text-green-400">{loginCredentials.server}</span>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center space-x-4">
+              {/* Account Info and Status Indicators */}
+              <div className="flex space-x-4">
+                {accountInfo && (
+                  <div className={`px-4 py-2 rounded-lg font-semibold ${
+                    accountInfo.margin_level > 200 ? 'bg-green-600 text-white' : 
+                    accountInfo.margin_level > 100 ? 'bg-yellow-600 text-black' : 'bg-red-600 text-white'
+                  }`}>
+                    Balance: {formatCurrency(accountInfo.balance)}
+                  </div>
+                )}
+                {riskMetrics && (
+                  <div className={`px-4 py-2 rounded-lg font-semibold ${
+                    riskMetrics.overall_risk_score <= 3 ? 'bg-green-600 text-white' :
+                    riskMetrics.overall_risk_score <= 7 ? 'bg-yellow-600 text-black' : 'bg-red-600 text-white'
+                  }`}>
+                    Risk: {riskMetrics.overall_risk_score}/10
+                  </div>
+                )}
+                {autoTradingStatus && (
+                  <div className={`px-4 py-2 rounded-lg font-semibold ${
+                    autoTradingStatus.is_active ? 'bg-purple-600 text-white' : 'bg-gray-600 text-gray-300'
+                  }`}>
+                    🤖 Auto-Trading: {autoTradingStatus.is_active ? 'ACTIVE' : 'STOPPED'}
+                  </div>
+                )}
+                {lastUpdate && (
+                  <div className="px-3 py-2 bg-gray-700 rounded-lg text-xs text-gray-300">
+                    Updated: {formatTimestamp(lastUpdate)}
+                  </div>
+                )}
+              </div>
+
+              {/* Logout Button */}
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-all duration-200 hover:transform hover:scale-105 flex items-center space-x-2"
+              >
+                <span>🚪</span>
+                <span>Logout</span>
+              </button>
+            </div>
+          </div>
+          
           <p className="text-center text-gray-400 mb-4">
             EMA Trend Filter • ATR Volatility • ROC Momentum • Volume Confirmation • Dynamic Risk Management
           </p>
@@ -689,18 +746,6 @@ const AdvancedTradingDashboard = () => {
                 robotConfig.complexity_score <= 7 ? 'bg-yellow-600' : 'bg-purple-600'
               }`}>
                 🎛️ Complexity: {robotConfig.complexity_score}/10
-              </div>
-            )}
-            {autoTradingStatus && (
-              <div className={`px-4 py-2 rounded-lg font-semibold ${
-                autoTradingStatus.is_active ? 'bg-purple-600 text-white' : 'bg-gray-600 text-gray-300'
-              }`}>
-                🤖 Auto-Trading: {autoTradingStatus.is_active ? 'ACTIVE' : 'STOPPED'}
-              </div>
-            )}
-            {lastUpdate && (
-              <div className="px-4 py-2 rounded-lg bg-blue-600">
-                📡 Last Update: {lastUpdate.toLocaleTimeString()}
               </div>
             )}
           </div>
