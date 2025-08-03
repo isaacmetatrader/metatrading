@@ -802,12 +802,14 @@ const AdvancedTradingDashboard = () => {
             )}
           </div>
         )}
+        {/* Enhanced Market Overview with Fundamental Analysis */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {TRADING_PAIRS.map(symbol => {
             const market = marketData[symbol];
             const indicator = indicators[symbol];
             const conditions = marketConditions[symbol];
             const signal = signals[symbol];
+            const fundamental = fundamentalAnalysis[symbol];
             
             return (
               <div key={symbol} className="bg-gray-800 p-6 rounded-lg trading-card">
@@ -899,6 +901,43 @@ const AdvancedTradingDashboard = () => {
                   </div>
                 )}
 
+                {/* Fundamental Analysis */}
+                {fundamental && (
+                  <div className="space-y-2 mb-4">
+                    <div className="text-sm font-semibold text-gray-300 mb-2">🧠 Fundamental Analysis</div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Overall Bias:</span>
+                      <span className={`font-mono ${
+                        fundamental.overall_bias === 'BULLISH' ? 'text-green-400' :
+                        fundamental.overall_bias === 'BEARISH' ? 'text-red-400' : 'text-yellow-400'
+                      }`}>
+                        {fundamental.overall_bias} ({(fundamental.confidence * 100).toFixed(0)}%)
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Rate Differential:</span>
+                      <span className={`font-mono ${fundamental.interest_rate_differential > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {fundamental.interest_rate_differential.toFixed(2)}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">News Risk:</span>
+                      <span className={`font-mono ${
+                        fundamental.news_risk_level === 'LOW' ? 'text-green-400' :
+                        fundamental.news_risk_level === 'HIGH' ? 'text-red-400' : 'text-yellow-400'
+                      }`}>
+                        {fundamental.news_risk_level}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Events Today:</span>
+                      <span className="font-mono text-blue-400">
+                        {fundamental.upcoming_events.length}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
                 {/* Market Conditions Summary */}
                 {conditions && (
                   <div className="bg-gray-700 p-3 rounded mb-4">
@@ -940,7 +979,7 @@ const AdvancedTradingDashboard = () => {
                       : 'bg-gray-600 text-gray-400 cursor-not-allowed'
                   }`}
                 >
-                  Execute Advanced Trade
+                  Execute Hybrid Trade
                 </button>
               </div>
             );
