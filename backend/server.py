@@ -850,6 +850,11 @@ async def enhanced_websocket_endpoint(websocket: WebSocket):
                     "signal": signal.dict()
                 }, cls=DateTimeEncoder), websocket)
             
+            # Update positions and check for trailing stops
+            advanced_engine.update_positions()
+            if config_manager.get_config().enable_trailing_stops:
+                advanced_engine.update_positions_with_trailing_stops()
+            
             # Send enhanced position and risk updates
             positions = await get_enhanced_positions()
             risk_metrics = await get_enhanced_risk_metrics()
