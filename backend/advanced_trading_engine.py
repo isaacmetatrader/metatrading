@@ -84,7 +84,7 @@ class AdvancedTradeSignal(BaseModel):
     symbol: str
     signal: str  # BUY, SELL, HOLD
     confidence: float  # 0-1
-    entry_reason: List[str]
+    entry_reasons: List[str]
     warning_flags: List[str]
     
     # Dynamic risk parameters
