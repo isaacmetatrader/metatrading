@@ -517,13 +517,14 @@ class TradingRobotAPITester:
         current_positions = risk_data.get('total_positions', 0)
         can_trade = risk_data.get('can_trade', True)
         
-        # Try to open multiple positions to test max position limit
+        # Try to open multiple positions WITHOUT force to test max position limit
         positions_opened = 0
         max_attempts = 5  # Try to open more than the 3 position limit
         
         for i in range(max_attempts):
             symbol = self.trading_pairs[i % len(self.trading_pairs)]
-            response, error = self.make_request('POST', f'trade/{symbol}?force=true')
+            # Test WITHOUT force parameter to check risk management
+            response, error = self.make_request('POST', f'trade/{symbol}')
             
             if response and response.status_code == 200:
                 data = response.json()
@@ -535,7 +536,7 @@ class TradingRobotAPITester:
                 else:
                     # Check if it's blocked by risk management
                     message = data.get('message', '')
-                    if 'risk' in message.lower() or 'limit' in message.lower():
+                    if 'risk' in message.lower() or 'limit' in message.lower() or 'stopped' in message.lower():
                         break
         
         # Check final position count
@@ -544,12 +545,15 @@ class TradingRobotAPITester:
             final_risk_data = response.json()
             final_positions = final_risk_data.get('total_positions', 0)
             
-            # Risk management should prevent more than 3 positions
+            # Risk management should prevent more than 3 positions when not using force
+            # Since we're not using force, the system should respect limits
             success = final_positions <= 3
-            details = f"- Opened {positions_opened} positions, Final count: {final_positions}/3"
+            details = f"- Opened {positions_opened} positions (no force), Final count: {final_positions}/3"
             
             if final_positions > 3:
                 details += " [RISK MANAGEMENT FAILED]"
+            else:
+                details += " [RISK MANAGEMENT OK]"
             
             return self.log_test("Max Positions Limit", success, details)
         
