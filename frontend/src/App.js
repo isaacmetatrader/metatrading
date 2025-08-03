@@ -221,6 +221,7 @@ const AdvancedTradingDashboard = () => {
         await fetchSystemStatus();
         await fetchEconomicIntelligence();
         await fetchRobotConfig();
+        await fetchAutoTradingStatus();
       }
     } catch (error) {
       console.error('Error connecting to Advanced MT5:', error);
