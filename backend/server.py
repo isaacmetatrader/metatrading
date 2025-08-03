@@ -616,7 +616,8 @@ async def update_leverage_settings(leverage_settings: dict):
         valid_keys = [
             "manual_leverage", "max_leverage", "enable_dynamic_leverage",
             "min_probability_for_high_leverage", "leverage_multiplier_high_prob",
-            "leverage_multiplier_very_high_prob"
+            "leverage_multiplier_very_high_prob", "min_probability_for_ultra_high_leverage",
+            "leverage_multiplier_ultra_high_prob", "absolute_max_leverage"
         ]
         
         # Filter only valid keys
