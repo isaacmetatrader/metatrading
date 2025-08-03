@@ -562,7 +562,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     "market_data": market_data.dict(),
                     "indicators": indicators.dict(),
                     "signal": signal.dict()
-                }), websocket)
+                }, cls=DateTimeEncoder), websocket)
             
             # Update positions
             trading_engine.update_positions()
