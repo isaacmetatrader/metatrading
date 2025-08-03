@@ -727,7 +727,81 @@ const AdvancedTradingDashboard = () => {
           </div>
         )}
 
-        {/* Enhanced Market Overview */}
+        {/* Economic Intelligence Dashboard */}
+        {(economicCalendar.length > 0 || marketNews.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            
+            {/* Economic Calendar */}
+            {economicCalendar.length > 0 && (
+              <div className="bg-gray-800 p-6 rounded-lg">
+                <h3 className="text-xl font-semibold mb-4 text-orange-400">📅 Economic Calendar</h3>
+                <div className="space-y-3">
+                  {economicCalendar.slice(0, 4).map((event, index) => (
+                    <div key={index} className="bg-gray-700 p-3 rounded-lg">
+                      <div className="flex justify-between items-start mb-2">
+                        <h4 className="font-semibold text-sm">{event.title}</h4>
+                        <div className={`px-2 py-1 rounded text-xs font-bold ${
+                          event.importance === 'HIGH' ? 'bg-red-600' :
+                          event.importance === 'MEDIUM' ? 'bg-yellow-600' : 'bg-blue-600'
+                        }`}>
+                          {event.importance}
+                        </div>
+                      </div>
+                      <div className="flex justify-between text-xs text-gray-400">
+                        <span>{event.country} ({event.currency})</span>
+                        <span>{new Date(event.datetime).toLocaleDateString()} {new Date(event.datetime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                      </div>
+                      {event.forecast && (
+                        <div className="flex justify-between text-xs mt-2">
+                          <span className="text-gray-400">Forecast: {event.forecast}</span>
+                          {event.previous && <span className="text-gray-400">Previous: {event.previous}</span>}
+                        </div>
+                      )}
+                      <div className="flex justify-between text-xs mt-1">
+                        <span className="text-gray-400">Impact Score: {event.impact_score.toFixed(1)}</span>
+                        <span className="text-gray-400">Affects: {event.affects_pairs.join(', ')}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Market News */}
+            {marketNews.length > 0 && (
+              <div className="bg-gray-800 p-6 rounded-lg">
+                <h3 className="text-xl font-semibold mb-4 text-cyan-400">📰 Market News</h3>
+                <div className="space-y-3">
+                  {marketNews.slice(0, 4).map((news, index) => (
+                    <div key={index} className="bg-gray-700 p-3 rounded-lg">
+                      <div className="flex justify-between items-start mb-2">
+                        <h4 className="font-semibold text-sm leading-tight">{news.title}</h4>
+                        <div className={`px-2 py-1 rounded text-xs font-bold ${
+                          news.sentiment === 'BULLISH' ? 'bg-green-600' :
+                          news.sentiment === 'BEARISH' ? 'bg-red-600' : 'bg-gray-600'
+                        }`}>
+                          {news.sentiment}
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-300 mb-2 line-clamp-2">
+                        {news.summary.slice(0, 120)}...
+                      </p>
+                      <div className="flex justify-between text-xs text-gray-400">
+                        <span>{news.source}</span>
+                        <span>Score: {news.sentiment_score.toFixed(2)}</span>
+                      </div>
+                      {news.affected_currencies.length > 0 && (
+                        <div className="text-xs text-gray-400 mt-1">
+                          Currencies: {news.affected_currencies.join(', ')}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {TRADING_PAIRS.map(symbol => {
             const market = marketData[symbol];
