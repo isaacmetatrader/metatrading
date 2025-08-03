@@ -462,8 +462,10 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
     
     advanced_engine.positions.append(position)
     
-    # Save to database
-    await db.trades.insert_one(position)
+    # Save to database (without ObjectId)
+    position_dict = position.copy()
+    position_dict.pop('_id', None)  # Remove MongoDB ObjectId if present
+    await db.trades.insert_one(position_dict)
     
     # Broadcast update
     await manager.broadcast(json.dumps({
