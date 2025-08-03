@@ -31,6 +31,16 @@ const AdvancedTradingDashboard = () => {
   const [currentEvaluations, setCurrentEvaluations] = useState({});
   const [leverageSettings, setLeverageSettings] = useState(null);
   const [currentLeverages, setCurrentLeverages] = useState({});
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginCredentials, setLoginCredentials] = useState({
+    account: '',
+    password: '',
+    server: 'Demo'
+  });
+  const [availableServers] = useState([
+    'Demo', 'MetaQuotes-Demo', 'Exness-Demo', 'XM-Demo', 'FXTM-Demo', 
+    'IC Markets-Demo', 'Pepperstone-Demo', 'OANDA-Demo', 'Live-Server-1', 'Custom'
+  ]);
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
