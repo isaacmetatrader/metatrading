@@ -313,7 +313,7 @@ class AdvancedTradingRobotTester:
             
             required_fields = [
                 'total_trades', 'winning_trades', 'losing_trades', 'win_rate',
-                'profit_factor', 'sharpe_ratio', 'total_profit', 'average_win', 'average_loss'
+                'profit_factor', 'sharpe_ratio', 'total_return', 'average_win', 'average_loss'
             ]
             success = all(field in data for field in required_fields)
             
