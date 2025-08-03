@@ -11,7 +11,7 @@ from datetime import datetime
 import time
 
 class TradingRobotAPITester:
-    def __init__(self, base_url="https://ad228964-1f7b-462a-a048-a18afb7b6195.preview.emergentagent.com"):
+    def __init__(self, base_url="https://1971245c-6298-493e-bf2d-c9e76f0f86cb.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
         self.tests_run = 0
