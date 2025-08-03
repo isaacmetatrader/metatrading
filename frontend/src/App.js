@@ -849,7 +849,9 @@ const AdvancedTradingDashboard = () => {
                               </td>
                               <td className="py-2 px-3">
                                 <span className={`font-bold ${
-                                  trade.leverage >= 5 ? 'text-red-400' :
+                                  trade.leverage >= 50 ? 'text-purple-400' :
+                                  trade.leverage >= 10 ? 'text-red-400' :
+                                  trade.leverage >= 5 ? 'text-orange-400' :
                                   trade.leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
                                 }`}>
                                   {trade.leverage?.toFixed(1)}x
