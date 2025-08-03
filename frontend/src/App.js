@@ -537,6 +537,128 @@ const AdvancedTradingDashboard = () => {
     );
   }
 
+  // Show login screen if not logged in
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center p-4">
+        <div className="bg-gray-800 rounded-2xl shadow-2xl border border-gray-700 p-8 w-full max-w-md">
+          <div className="text-center mb-8">
+            <h1 className="text-3xl font-bold text-white mb-2">🤖 Trading Robot v2.0</h1>
+            <p className="text-gray-400">Advanced Intraday Trading System</p>
+            <div className="mt-4 text-sm text-blue-400">
+              ⚡ Ultra-High Leverage • 🎯 AI-Powered Signals • 📊 Real-time Analysis
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            {/* Account Input */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-300 mb-2">
+                💼 Trading Account
+              </label>
+              <input
+                type="text"
+                value={loginCredentials.account}
+                onChange={(e) => setLoginCredentials({...loginCredentials, account: e.target.value})}
+                placeholder="Enter your trading account number"
+                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Password Input */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-300 mb-2">
+                🔐 Password
+              </label>
+              <input
+                type="password"
+                value={loginCredentials.password}
+                onChange={(e) => setLoginCredentials({...loginCredentials, password: e.target.value})}
+                placeholder="Enter your password"
+                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            {/* Server Selection */}
+            <div>
+              <label className="block text-sm font-semibold text-gray-300 mb-2">
+                🌐 Trading Server
+              </label>
+              <select
+                value={loginCredentials.server}
+                onChange={(e) => setLoginCredentials({...loginCredentials, server: e.target.value})}
+                className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {availableServers.map((server) => (
+                  <option key={server} value={server}>{server}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Login Button */}
+            <button
+              onClick={handleLogin}
+              disabled={!loginCredentials.account || !loginCredentials.password}
+              className={`w-full py-4 px-6 rounded-lg font-bold text-lg transition-all duration-200 ${
+                loginCredentials.account && loginCredentials.password
+                  ? 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transform hover:scale-105'
+                  : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+              }`}
+            >
+              {isLoading ? (
+                <div className="flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-white mr-3"></div>
+                  Connecting...
+                </div>
+              ) : (
+                '🚀 Launch Trading Robot'
+              )}
+            </button>
+
+            {/* Demo Account Info */}
+            <div className="bg-blue-900 bg-opacity-30 border border-blue-700 rounded-lg p-4 mt-6">
+              <div className="flex items-center mb-2">
+                <div className="text-blue-400 text-sm font-semibold">💡 Demo Account Info</div>
+              </div>
+              <div className="text-xs text-gray-300 space-y-1">
+                <div>• Account: <span className="text-blue-400 font-mono">67019803</span></div>
+                <div>• Password: <span className="text-blue-400 font-mono">bLb9EnNU</span></div>
+                <div>• Server: <span className="text-blue-400">Demo</span></div>
+              </div>
+            </div>
+
+            {/* Features Preview */}
+            <div className="bg-gray-700 bg-opacity-50 rounded-lg p-4 mt-4">
+              <div className="text-xs text-gray-400 text-center">
+                <div className="flex justify-center space-x-4 mb-2">
+                  <span>🎯 RSI+MACD+Chaikin</span>
+                  <span>⚡ Up to 400x Leverage</span>
+                </div>
+                <div className="flex justify-center space-x-4">
+                  <span>🛡️ Advanced Risk Mgmt</span>
+                  <span>📈 Auto-Trading</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Loading screen
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-blue-900 to-purple-900 flex items-center justify-center">
+        <div className="text-center text-white">
+          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-400 mx-auto mb-4"></div>
+          <h2 className="text-2xl font-bold mb-2">🤖 Initializing Trading Robot</h2>
+          <p className="text-gray-400">Connecting to trading systems...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
