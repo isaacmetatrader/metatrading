@@ -20,6 +20,9 @@ const AdvancedTradingDashboard = () => {
   const [economicCalendar, setEconomicCalendar] = useState([]);
   const [marketNews, setMarketNews] = useState([]);
   const [centralBanks, setCentralBanks] = useState([]);
+  const [robotConfig, setRobotConfig] = useState(null);
+  const [configPresets, setConfigPresets] = useState(null);
+  const [showConfigPanel, setShowConfigPanel] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState(null);
