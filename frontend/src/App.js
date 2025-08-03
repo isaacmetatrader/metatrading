@@ -29,6 +29,8 @@ const AdvancedTradingDashboard = () => {
   const [autoTradingStatus, setAutoTradingStatus] = useState(null);
   const [autoTradingHistory, setAutoTradingHistory] = useState([]);
   const [currentEvaluations, setCurrentEvaluations] = useState({});
+  const [leverageSettings, setLeverageSettings] = useState(null);
+  const [currentLeverages, setCurrentLeverages] = useState({});
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
