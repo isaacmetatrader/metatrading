@@ -386,6 +386,13 @@ const AdvancedTradingDashboard = () => {
                 🎛️ Complexity: {robotConfig.complexity_score}/10
               </div>
             )}
+            {autoTradingStatus && (
+              <div className={`px-4 py-2 rounded-lg font-semibold ${
+                autoTradingStatus.is_active ? 'bg-purple-600 text-white' : 'bg-gray-600 text-gray-300'
+              }`}>
+                🤖 Auto-Trading: {autoTradingStatus.is_active ? 'ACTIVE' : 'STOPPED'}
+              </div>
+            )}
             {lastUpdate && (
               <div className="px-4 py-2 rounded-lg bg-blue-600">
                 📡 Last Update: {lastUpdate.toLocaleTimeString()}
