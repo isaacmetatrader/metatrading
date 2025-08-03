@@ -302,7 +302,7 @@ const AdvancedTradingDashboard = () => {
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
         
-        {/* Enhanced Header */}
+        {/* Enhanced Header with Configuration Control */}
         <div className="mb-8">
           <h1 className="text-4xl font-bold text-center mb-2">
             🚀 Advanced Intraday Trading Robot v2.0
@@ -310,7 +310,7 @@ const AdvancedTradingDashboard = () => {
           <p className="text-center text-gray-400 mb-4">
             EMA Trend Filter • ATR Volatility • ROC Momentum • Volume Confirmation • Dynamic Risk Management
           </p>
-          <div className="flex justify-center items-center space-x-4 flex-wrap">
+          <div className="flex justify-center items-center space-x-4 flex-wrap mb-4">
             <div className={`px-4 py-2 rounded-lg ${isConnected ? 'bg-green-600' : 'bg-red-600'}`}>
               {isConnected ? '🟢 Advanced Engine Connected' : '🔴 Disconnected'}
             </div>
@@ -322,13 +322,284 @@ const AdvancedTradingDashboard = () => {
                 {tradingStatus.system_status} {tradingStatus.system_status !== 'ACTIVE' && `(${tradingStatus.reason})`}
               </div>
             )}
+            {robotConfig && (
+              <div className={`px-4 py-2 rounded-lg ${
+                robotConfig.complexity_score <= 3 ? 'bg-blue-600' :
+                robotConfig.complexity_score <= 7 ? 'bg-yellow-600' : 'bg-purple-600'
+              }`}>
+                🎛️ Complexity: {robotConfig.complexity_score}/10
+              </div>
+            )}
             {lastUpdate && (
               <div className="px-4 py-2 rounded-lg bg-blue-600">
                 📡 Last Update: {lastUpdate.toLocaleTimeString()}
               </div>
             )}
           </div>
+          
+          {/* Configuration Control Panel */}
+          <div className="flex justify-center">
+            <button
+              onClick={() => setShowConfigPanel(!showConfigPanel)}
+              className="bg-purple-600 hover:bg-purple-700 px-6 py-2 rounded-lg font-semibold transition-all"
+            >
+              {showConfigPanel ? '❌ Hide Config Panel' : '⚙️ Show Config Panel'}
+            </button>
+          </div>
         </div>
+
+        {/* Robot Configuration Panel */}
+        {showConfigPanel && robotConfig && configPresets && (
+          <div className="bg-gray-800 p-6 rounded-lg mb-8 border-2 border-purple-500">
+            <h3 className="text-2xl font-semibold mb-6 text-purple-400">🎛️ Robot Configuration Control</h3>
+            
+            {/* Preset Buttons */}
+            <div className="mb-6">
+              <h4 className="text-lg font-semibold mb-3 text-white">Quick Presets:</h4>
+              <div className="flex space-x-4 flex-wrap gap-2">
+                {Object.entries(configPresets).map(([key, preset]) => (
+                  <button
+                    key={key}
+                    onClick={() => applyConfigPreset(key)}
+                    className={`px-4 py-2 rounded-lg font-semibold transition-all ${
+                      robotConfig.complexity_score === preset.complexity
+                        ? 'bg-purple-600 text-white'
+                        : key === 'simple' ? 'bg-blue-600 hover:bg-blue-700'
+                        : key === 'advanced' ? 'bg-yellow-600 hover:bg-yellow-700'  
+                        : 'bg-red-600 hover:bg-red-700'
+                    }`}
+                  >
+                    {preset.name} ({preset.complexity}/10)
+                  </button>
+                ))}
+              </div>
+              <p className="text-sm text-gray-400 mt-2">
+                Current: {robotConfig.active_count}/{robotConfig.total_features} features active
+              </p>
+            </div>
+
+            {/* Feature Toggles */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              
+              {/* Technical Analysis Features */}
+              <div className="bg-gray-700 p-4 rounded-lg">
+                <h5 className="font-semibold mb-3 text-green-400">📈 Technical Analysis</h5>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">EMA 200 Trend Filter</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_ema_trend_filter: !robotConfig.config.enable_ema_trend_filter})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_ema_trend_filter ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_ema_trend_filter ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">ATR Volatility Filter</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_atr_volatility_filter: !robotConfig.config.enable_atr_volatility_filter})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_atr_volatility_filter ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_atr_volatility_filter ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">ROC Momentum Filter</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_roc_momentum_filter: !robotConfig.config.enable_roc_momentum_filter})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_roc_momentum_filter ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_roc_momentum_filter ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Volume Confirmation</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_volume_confirmation: !robotConfig.config.enable_volume_confirmation})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_volume_confirmation ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_volume_confirmation ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Time & News Management */}
+              <div className="bg-gray-700 p-4 rounded-lg">
+                <h5 className="font-semibold mb-3 text-blue-400">⏰ Time & News</h5>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Trading Time Windows</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_time_windows: !robotConfig.config.enable_time_windows})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_time_windows ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_time_windows ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">News Event Pause</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_news_pause: !robotConfig.config.enable_news_pause})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_news_pause ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_news_pause ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Market Close Avoidance</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_close_market_avoidance: !robotConfig.config.enable_close_market_avoidance})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_close_market_avoidance ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_close_market_avoidance ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Fundamental Analysis</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_fundamental_analysis: !robotConfig.config.enable_fundamental_analysis})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_fundamental_analysis ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_fundamental_analysis ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Advanced Features */}
+              <div className="bg-gray-700 p-4 rounded-lg">
+                <h5 className="font-semibold mb-3 text-purple-400">🚀 Advanced Features</h5>
+                
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Trailing Stops</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_trailing_stops: !robotConfig.config.enable_trailing_stops})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_trailing_stops ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_trailing_stops ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Dynamic Risk Sizing</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_dynamic_risk_sizing: !robotConfig.config.enable_dynamic_risk_sizing})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_dynamic_risk_sizing ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_dynamic_risk_sizing ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Support/Resistance</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_support_resistance: !robotConfig.config.enable_support_resistance})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_support_resistance ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_support_resistance ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Fibonacci Levels</span>
+                    <button
+                      onClick={() => updateRobotConfig({enable_fibonacci_levels: !robotConfig.config.enable_fibonacci_levels})}
+                      className={`w-12 h-6 rounded-full transition-all ${
+                        robotConfig.config.enable_fibonacci_levels ? 'bg-green-500' : 'bg-gray-500'
+                      }`}
+                    >
+                      <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                        robotConfig.config.enable_fibonacci_levels ? 'translate-x-6' : 'translate-x-1'
+                      }`}></div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Configuration Summary */}
+            <div className="mt-6 p-4 bg-gray-700 rounded-lg">
+              <h5 className="font-semibold mb-2 text-yellow-400">📊 Configuration Summary</h5>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                <div>
+                  <span className="text-gray-400">Active Features:</span>
+                  <span className="ml-2 font-bold text-green-400">{robotConfig.active_count}/{robotConfig.total_features}</span>
+                </div>
+                <div>
+                  <span className="text-gray-400">Complexity Score:</span>
+                  <span className={`ml-2 font-bold ${
+                    robotConfig.complexity_score <= 3 ? 'text-blue-400' :
+                    robotConfig.complexity_score <= 7 ? 'text-yellow-400' : 'text-purple-400'
+                  }`}>
+                    {robotConfig.complexity_score}/10
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-400">Risk per Trade:</span>
+                  <span className="ml-2 font-bold text-orange-400">{(robotConfig.config.max_risk_per_trade * 100).toFixed(1)}%</span>
+                </div>
+                <div>
+                  <span className="text-gray-400">Max Positions:</span>
+                  <span className="ml-2 font-bold text-cyan-400">{robotConfig.config.max_positions}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Enhanced Account Overview */}
         {accountInfo && (
