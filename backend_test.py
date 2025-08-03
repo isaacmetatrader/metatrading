@@ -627,7 +627,7 @@ class TradingRobotAPITester:
         return all_success
 
     def test_current_leverage_for_symbols(self):
-        """Test getting current leverage for all trading pairs"""
+        """Test getting current leverage for all trading pairs including ULTRA HIGH tier"""
         all_success = True
         
         for symbol in self.trading_pairs:
@@ -660,13 +660,13 @@ class TradingRobotAPITester:
                             success = False
                             details += " [Invalid probability]"
                             all_success = False
-                        # Validate leverage range
-                        elif not (0.1 <= leverage <= 50.0):
+                        # Validate leverage range (now includes ultra high leverage up to 400x)
+                        elif not (0.1 <= leverage <= 400.0):
                             success = False
                             details += " [Invalid leverage]"
                             all_success = False
-                        # Validate tier values
-                        elif tier not in ['NORMAL', 'HIGH', 'VERY_HIGH']:
+                        # Validate tier values (now includes ULTRA_HIGH)
+                        elif tier not in ['NORMAL', 'HIGH', 'VERY_HIGH', 'ULTRA_HIGH']:
                             success = False
                             details += " [Invalid tier]"
                             all_success = False
