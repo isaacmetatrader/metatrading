@@ -248,8 +248,21 @@ const AdvancedTradingDashboard = () => {
       // Set logged in state
       setIsLoggedIn(true);
       
-      // Initialize the trading system
-      await connect();
+      // Initialize the trading system by calling the connect logic directly
+      setIsLoading(true);
+      try {
+        await fetchEnhancedData();
+        await fetchSystemStatus();
+        await fetchEconomicIntelligence();
+        await fetchRobotConfig();
+        await fetchAutoTradingStatus();
+        await fetchLeverageSettings();
+        setIsConnected(true);
+      } catch (error) {
+        console.error('Error initializing system after login:', error);
+      } finally {
+        setIsLoading(false);
+      }
       
       console.log(`✅ Logged in successfully with account: ${loginCredentials.account} on ${loginCredentials.server}`);
     } catch (error) {
