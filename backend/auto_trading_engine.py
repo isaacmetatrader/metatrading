@@ -444,6 +444,66 @@ class AutoTradingEngine:
                     await self.execute_auto_trade(symbol, probability)
                     auto_positions_count += 1
     
+    def calculate_dynamic_leverage(self, probability: float, config) -> float:
+        """Calculate dynamic leverage based on trade probability"""
+        
+        if not config.enable_dynamic_leverage:
+            return config.manual_leverage
+        
+        # Base leverage is manual setting
+        base_leverage = config.manual_leverage
+        
+        # Apply dynamic leverage based on probability thresholds
+        if probability >= 0.90:  # Very high probability (90%+)
+            dynamic_leverage = base_leverage * config.leverage_multiplier_very_high_prob
+            logger.info(f"🚀 VERY HIGH probability ({probability:.1%}) - Applying {config.leverage_multiplier_very_high_prob}x leverage multiplier")
+        elif probability >= config.min_probability_for_high_leverage:  # High probability (80%+)
+            dynamic_leverage = base_leverage * config.leverage_multiplier_high_prob
+            logger.info(f"📈 HIGH probability ({probability:.1%}) - Applying {config.leverage_multiplier_high_prob}x leverage multiplier")
+        else:
+            # Normal probability - use base leverage
+            dynamic_leverage = base_leverage
+            logger.info(f"📊 Normal probability ({probability:.1%}) - Using base leverage: {base_leverage}x")
+        
+        # Ensure we don't exceed max leverage
+        final_leverage = min(dynamic_leverage, config.max_leverage)
+        
+        if final_leverage != dynamic_leverage:
+            logger.warning(f"⚠️ Leverage capped at maximum: {config.max_leverage}x (was {dynamic_leverage:.1f}x)")
+        
+        return final_leverage
+    
+    def calculate_leveraged_position_size(self, base_volume: float, leverage: float, 
+                                        probability: float, risk_per_trade: float = 0.05) -> float:
+        """Calculate position size with leverage and risk management"""
+        
+        # Apply leverage to base volume
+        leveraged_volume = base_volume * leverage
+        
+        # Apply additional risk scaling based on probability
+        if probability >= 0.85:  # Very confident trades
+            risk_multiplier = 1.2  # Increase risk slightly for very confident trades
+        elif probability >= 0.75:  # Confident trades
+            risk_multiplier = 1.1  # Slight increase in risk
+        elif probability < 0.65:  # Lower confidence trades
+            risk_multiplier = 0.8  # Reduce risk for uncertain trades
+        else:
+            risk_multiplier = 1.0  # Normal risk
+        
+        # Calculate final volume with risk scaling
+        final_volume = leveraged_volume * risk_multiplier
+        
+        # Ensure we stay within risk limits
+        max_volume_for_risk = (self.trading_engine.account_balance * risk_per_trade) / 1000
+        final_volume = min(final_volume, max_volume_for_risk)
+        
+        # Ensure minimum and maximum bounds
+        final_volume = max(0.01, min(final_volume, 2.0))  # Min 0.01, Max 2.0 lots
+        
+        logger.info(f"💰 Position sizing: Base: {base_volume:.2f} → Leveraged: {leveraged_volume:.2f} → Final: {final_volume:.2f} (Risk: {risk_multiplier:.1f}x)")
+        
+        return final_volume
+
     async def execute_auto_trade(self, symbol: str, probability: TradeProbability):
         """Ejecutar un trade automático"""
         try:
