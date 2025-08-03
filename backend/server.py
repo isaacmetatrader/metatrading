@@ -238,7 +238,12 @@ async def get_enhanced_market_data(symbol: str):
         raise HTTPException(status_code=400, detail="Symbol not supported")
     
     # Generate market data using advanced engine
-    df = advanced_engine.generate_market_data(symbol, 50)
+    df_data = advanced_engine.generate_market_data(symbol, 50)
+    if isinstance(df_data, tuple):
+        df = df_data[0]  # Extract the dataframe from tuple
+    else:
+        df = df_data  # Backward compatibility
+        
     current_price = df['close'].iloc[-1]
     previous_price = df['close'].iloc[-2]
     
