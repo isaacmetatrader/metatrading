@@ -633,6 +633,12 @@ async def update_leverage_settings(leverage_settings: dict):
         if "min_probability_for_high_leverage" in filtered_settings:
             filtered_settings["min_probability_for_high_leverage"] = max(0.5, min(filtered_settings["min_probability_for_high_leverage"], 1.0))
         
+        if "min_probability_for_ultra_high_leverage" in filtered_settings:
+            filtered_settings["min_probability_for_ultra_high_leverage"] = max(0.9, min(filtered_settings["min_probability_for_ultra_high_leverage"], 1.0))
+        
+        if "absolute_max_leverage" in filtered_settings:
+            filtered_settings["absolute_max_leverage"] = max(1.0, min(filtered_settings["absolute_max_leverage"], 500.0))
+        
         # Update configuration
         success = config_manager.update_config(filtered_settings)
         
