@@ -230,6 +230,91 @@ const AdvancedTradingDashboard = () => {
     }
   };
 
+  // Authentication functions
+  const handleLogin = async () => {
+    if (!loginCredentials.account || !loginCredentials.password) {
+      alert('Please enter both account and password');
+      return;
+    }
+
+    try {
+      // Store credentials in localStorage for session persistence
+      localStorage.setItem('tradingRobotCredentials', JSON.stringify({
+        account: loginCredentials.account,
+        server: loginCredentials.server,
+        loginTime: new Date().toISOString()
+      }));
+
+      // Set logged in state
+      setIsLoggedIn(true);
+      
+      // Initialize the trading system
+      await connect();
+      
+      console.log(`✅ Logged in successfully with account: ${loginCredentials.account} on ${loginCredentials.server}`);
+    } catch (error) {
+      console.error('Login failed:', error);
+      alert('Login failed. Please check your credentials and try again.');
+    }
+  };
+
+  const handleLogout = () => {
+    // Clear credentials from localStorage
+    localStorage.removeItem('tradingRobotCredentials');
+    
+    // Reset all state
+    setIsLoggedIn(false);
+    setIsConnected(false);
+    setMarketData({});
+    setAccountInfo({});
+    setPositions([]);
+    setSignals([]);
+    setEconomicData({});
+    setRobotConfig(null);
+    setAutoTradingStatus(null);
+    setLeverageSettings(null);
+    
+    // Reset login form
+    setLoginCredentials({
+      account: '',
+      password: '',
+      server: 'Demo'
+    });
+    
+    console.log('🚪 Logged out successfully');
+  };
+
+  const checkExistingSession = () => {
+    const savedCredentials = localStorage.getItem('tradingRobotCredentials');
+    if (savedCredentials) {
+      try {
+        const credentials = JSON.parse(savedCredentials);
+        const loginTime = new Date(credentials.loginTime);
+        const now = new Date();
+        const hoursSinceLogin = (now - loginTime) / (1000 * 60 * 60);
+        
+        // Auto-logout after 24 hours
+        if (hoursSinceLogin < 24) {
+          setLoginCredentials({
+            account: credentials.account,
+            password: '********', // Don't store actual password
+            server: credentials.server
+          });
+          setIsLoggedIn(true);
+          connect(); // Auto-connect if session is valid
+          return true;
+        } else {
+          // Session expired, clear it
+          localStorage.removeItem('tradingRobotCredentials');
+        }
+      } catch (error) {
+        console.error('Error parsing saved credentials:', error);
+        localStorage.removeItem('tradingRobotCredentials');
+      }
+    }
+    return false;
+  };
+
   // Fetch economic intelligence data
   const fetchEconomicIntelligence = useCallback(async () => {
     try {
