@@ -33,6 +33,12 @@ from economic_intelligence import (
     economic_engine
 )
 
+from robot_config import (
+    ConfigManager,
+    RobotConfig,
+    config_manager
+)
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
