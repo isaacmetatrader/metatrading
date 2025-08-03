@@ -455,14 +455,15 @@ class TradingRobotAPITester:
         return self.log_test("Auto-Trading Stop", False, f"- {error}")
 
     def test_leverage_settings_get(self):
-        """Test getting current leverage configuration"""
+        """Test getting current leverage configuration including ULTRA HIGH leverage settings"""
         response, error = self.make_request('GET', 'leverage/settings')
         if response and response.status_code == 200:
             data = response.json()
             required_fields = [
                 'manual_leverage', 'max_leverage', 'enable_dynamic_leverage',
                 'min_probability_for_high_leverage', 'leverage_multiplier_high_prob',
-                'leverage_multiplier_very_high_prob'
+                'leverage_multiplier_very_high_prob', 'min_probability_for_ultra_high_leverage',
+                'leverage_multiplier_ultra_high_prob', 'absolute_max_leverage'
             ]
             success = all(field in data for field in required_fields)
             
@@ -471,10 +472,13 @@ class TradingRobotAPITester:
                 max_lev = data.get('max_leverage', 0)
                 dynamic_enabled = data.get('enable_dynamic_leverage', False)
                 min_prob = data.get('min_probability_for_high_leverage', 0)
+                ultra_min_prob = data.get('min_probability_for_ultra_high_leverage', 0)
+                ultra_multiplier = data.get('leverage_multiplier_ultra_high_prob', 0)
+                absolute_max = data.get('absolute_max_leverage', 0)
                 
-                details = f"- Manual: {manual_lev}x, Max: {max_lev}x, Dynamic: {dynamic_enabled}, Min Prob: {min_prob:.2f}"
+                details = f"- Manual: {manual_lev}x, Max: {max_lev}x, Dynamic: {dynamic_enabled}, Min Prob: {min_prob:.2f}, Ultra Min: {ultra_min_prob:.2f}, Ultra Mult: {ultra_multiplier}x, Abs Max: {absolute_max}x"
                 
-                # Validate ranges
+                # Validate ranges including ultra high leverage
                 if not (0.1 <= manual_lev <= 50.0):
                     success = False
                     details += " [Invalid manual_leverage range]"
@@ -484,11 +488,21 @@ class TradingRobotAPITester:
                 elif not (0.5 <= min_prob <= 1.0):
                     success = False
                     details += " [Invalid min_probability range]"
+                elif not (0.9 <= ultra_min_prob <= 1.0):
+                    success = False
+                    details += " [Invalid ultra_min_probability range]"
+                elif not (1.0 <= ultra_multiplier <= 100.0):
+                    success = False
+                    details += " [Invalid ultra_multiplier range]"
+                elif not (1.0 <= absolute_max <= 500.0):
+                    success = False
+                    details += " [Invalid absolute_max_leverage range]"
             else:
-                details = f"- Missing required fields: {[f for f in required_fields if f not in data]}"
+                missing_fields = [f for f in required_fields if f not in data]
+                details = f"- Missing required fields: {missing_fields}"
             
-            return self.log_test("Leverage Settings GET", success, details)
-        return self.log_test("Leverage Settings GET", False, f"- {error}")
+            return self.log_test("Leverage Settings GET (Ultra High)", success, details)
+        return self.log_test("Leverage Settings GET (Ultra High)", False, f"- {error}")
 
     def test_leverage_settings_update(self):
         """Test updating leverage configuration"""
