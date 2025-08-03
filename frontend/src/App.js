@@ -42,7 +42,20 @@ const AdvancedTradingDashboard = () => {
     'IC Markets-Demo', 'Pepperstone-Demo', 'OANDA-Demo', 'Live-Server-1', 'Custom'
   ]);
 
-  const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
+  // Extended Trading Pairs including Major Forex and Commodities
+  const TRADING_PAIRS = [
+    // Major Forex Pairs
+    "EURUSD", "GBPUSD", "USDJPY", "USDCHF",
+    // Other Popular Pairs  
+    "AUDUSD", "USDCAD", "NZDUSD",
+    // Cross Pairs
+    "EURJPY", "GBPJPY", "EURGBP",
+    // Commodities
+    "XAUUSD",  // Gold
+    "XAGUSD",  // Silver
+    "USOIL",   // WTI Oil
+    "UKOIL"    // Brent Oil
+  ];
 
   // Fetch enhanced data including fundamental analysis
   const fetchEnhancedData = useCallback(async () => {
