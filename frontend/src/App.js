@@ -918,6 +918,34 @@ const AdvancedTradingDashboard = () => {
           <p className="text-center text-gray-400 mb-4">
             EMA Trend Filter • ATR Volatility • ROC Momentum • Volume Confirmation • Dynamic Risk Management
           </p>
+          
+          {/* Extended Trading Pairs Info */}
+          <div className="bg-gradient-to-r from-blue-900 to-purple-900 rounded-lg p-4 mb-6">
+            <div className="text-center">
+              <h3 className="text-lg font-semibold text-blue-200 mb-2">📈 Pares de Trading Disponibles (14 Instrumentos)</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2 text-sm">
+                {TRADING_PAIRS.map((pair) => (
+                  <div key={pair} className={`px-2 py-1 rounded text-center font-semibold ${
+                    ['XAUUSD', 'XAGUSD', 'USOIL', 'UKOIL'].includes(pair) 
+                      ? 'bg-yellow-600 text-black' // Commodities
+                      : ['EURJPY', 'GBPJPY', 'EURGBP'].includes(pair)
+                      ? 'bg-green-600 text-white' // Cross pairs
+                      : 'bg-blue-600 text-white' // Major pairs
+                  }`}>
+                    {pair === 'XAUUSD' ? '🥇 Gold' : 
+                     pair === 'XAGUSD' ? '🥈 Silver' :
+                     pair === 'USOIL' ? '🛢️ WTI Oil' :
+                     pair === 'UKOIL' ? '🛢️ Brent Oil' : pair}
+                  </div>
+                ))}
+              </div>
+              <div className="text-xs text-gray-300 mt-2">
+                <span className="text-blue-400">■ Forex Principales</span> • 
+                <span className="text-green-400">■ Cruces</span> • 
+                <span className="text-yellow-400">■ Commodities</span>
+              </div>
+            </div>
+          </div>
           <div className="flex justify-center items-center space-x-4 flex-wrap mb-4">
             <div className={`px-4 py-2 rounded-lg ${isConnected ? 'bg-green-600' : 'bg-red-600'}`}>
               {isConnected ? '🟢 Advanced Engine Connected' : '🔴 Disconnected'}
