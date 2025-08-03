@@ -14,65 +14,81 @@ const TradingDashboard = () => {
   const [positions, setPositions] = useState([]);
   const [riskMetrics, setRiskMetrics] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [autoTradeEnabled, setAutoTradeEnabled] = useState(false);
-  const [ws, setWs] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [lastUpdate, setLastUpdate] = useState(null);
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
-  // Connect to WebSocket for real-time updates
-  useEffect(() => {
-    const wsUrl = BACKEND_URL.replace('https://', 'wss://').replace('http://', 'ws://');
-    const websocket = new WebSocket(`${wsUrl}/ws`);
-    
-    websocket.onopen = () => {
-      console.log('WebSocket connected');
-      setWs(websocket);
-    };
-    
-    websocket.onmessage = (event) => {
-      const data = JSON.parse(event.data);
+  // Fetch all market data for all pairs
+  const fetchMarketData = useCallback(async () => {
+    try {
+      const promises = TRADING_PAIRS.map(async (symbol) => {
+        const [marketResponse, indicatorResponse, signalResponse] = await Promise.all([
+          axios.get(`${API}/market/${symbol}`),
+          axios.get(`${API}/indicators/${symbol}`),
+          axios.get(`${API}/signal/${symbol}`)
+        ]);
+        
+        return {
+          symbol,
+          market: marketResponse.data,
+          indicator: indicatorResponse.data,
+          signal: signalResponse.data
+        };
+      });
       
-      if (data.type === 'market_update') {
-        setMarketData(prev => ({
-          ...prev,
-          [data.symbol]: data.market_data
-        }));
-        setIndicators(prev => ({
-          ...prev,
-          [data.symbol]: data.indicators
-        }));
-        setSignals(prev => ({
-          ...prev,
-          [data.symbol]: data.signal
-        }));
-      } else if (data.type === 'positions_update') {
-        setPositions(data.positions);
-        setRiskMetrics(data.risk_metrics);
-      }
-    };
-    
-    websocket.onclose = () => {
-      console.log('WebSocket disconnected');
-      setWs(null);
-    };
-    
-    return () => {
-      if (websocket) {
-        websocket.close();
-      }
-    };
+      const results = await Promise.all(promises);
+      
+      const newMarketData = {};
+      const newIndicators = {};
+      const newSignals = {};
+      
+      results.forEach(({ symbol, market, indicator, signal }) => {
+        newMarketData[symbol] = market;
+        newIndicators[symbol] = indicator;
+        newSignals[symbol] = signal;
+      });
+      
+      setMarketData(newMarketData);
+      setIndicators(newIndicators);
+      setSignals(newSignals);
+      setLastUpdate(new Date());
+      
+    } catch (error) {
+      console.error('Error fetching market data:', error);
+    }
+  }, []);
+
+  // Fetch positions and risk metrics
+  const fetchPositionsAndRisk = useCallback(async () => {
+    try {
+      const [positionsResponse, riskResponse] = await Promise.all([
+        axios.get(`${API}/positions`),
+        axios.get(`${API}/risk`)
+      ]);
+      
+      setPositions(positionsResponse.data);
+      setRiskMetrics(riskResponse.data);
+    } catch (error) {
+      console.error('Error fetching positions/risk:', error);
+    }
   }, []);
 
   // Connect to MT5
   const connectMT5 = async () => {
     try {
+      setIsLoading(true);
       const response = await axios.post(`${API}/connect`);
       setIsConnected(response.data.connected);
       if (response.data.connected) {
         await fetchAccountInfo();
+        await fetchMarketData();
+        await fetchPositionsAndRisk();
       }
     } catch (error) {
       console.error('Error connecting to MT5:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -93,11 +109,13 @@ const TradingDashboard = () => {
       if (response.data.success) {
         console.log('Trade executed successfully');
         await fetchAccountInfo();
+        await fetchPositionsAndRisk();
       } else {
         alert(response.data.message);
       }
     } catch (error) {
       console.error('Error executing trade:', error);
+      alert('Error executing trade. Check console for details.');
     }
   };
 
@@ -108,6 +126,7 @@ const TradingDashboard = () => {
       if (response.data.success) {
         console.log('Position closed successfully');
         await fetchAccountInfo();
+        await fetchPositionsAndRisk();
       }
     } catch (error) {
       console.error('Error closing position:', error);
@@ -119,12 +138,17 @@ const TradingDashboard = () => {
     connectMT5();
   }, []);
 
-  // Signal strength indicator
-  const getSignalColor = (signal, strength) => {
-    if (signal === 'BUY') return `bg-green-${Math.floor(strength * 500 + 100)}`;
-    if (signal === 'SELL') return `bg-red-${Math.floor(strength * 500 + 100)}`;
-    return 'bg-gray-400';
-  };
+  // Set up periodic updates
+  useEffect(() => {
+    if (isConnected) {
+      const interval = setInterval(() => {
+        fetchMarketData();
+        fetchPositionsAndRisk();
+      }, 5000); // Update every 5 seconds
+      
+      return () => clearInterval(interval);
+    }
+  }, [isConnected, fetchMarketData, fetchPositionsAndRisk]);
 
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
@@ -136,6 +160,31 @@ const TradingDashboard = () => {
   const formatPercentage = (value) => {
     return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`;
   };
+
+  const getSignalColor = (signal) => {
+    switch(signal) {
+      case 'BUY': return 'bg-green-600';
+      case 'SELL': return 'bg-red-600';
+      default: return 'bg-gray-600';
+    }
+  };
+
+  const getRSIColor = (rsi) => {
+    if (rsi < 30) return 'text-green-400';
+    if (rsi > 70) return 'text-red-400';
+    return 'text-yellow-400';
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="loading-spinner mx-auto mb-4"></div>
+          <p className="text-xl">Initializing Trading Robot...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gray-900 text-white p-6">
@@ -150,9 +199,11 @@ const TradingDashboard = () => {
             <div className={`px-4 py-2 rounded-lg ${isConnected ? 'bg-green-600' : 'bg-red-600'}`}>
               {isConnected ? '🟢 Connected to MT5' : '🔴 Disconnected'}
             </div>
-            <div className={`px-4 py-2 rounded-lg ${ws ? 'bg-green-600' : 'bg-yellow-600'}`}>
-              {ws ? '📡 Live Data' : '⏸️ No Live Data'}
-            </div>
+            {lastUpdate && (
+              <div className="px-4 py-2 rounded-lg bg-blue-600">
+                📡 Last Update: {lastUpdate.toLocaleTimeString()}
+              </div>
+            )}
           </div>
         </div>
 
@@ -233,14 +284,11 @@ const TradingDashboard = () => {
             const signal = signals[symbol];
             
             return (
-              <div key={symbol} className="bg-gray-800 p-6 rounded-lg">
+              <div key={symbol} className="bg-gray-800 p-6 rounded-lg trading-card">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-xl font-semibold">{symbol}</h3>
                   {signal && (
-                    <div className={`px-3 py-1 rounded-full text-sm font-bold ${
-                      signal.signal === 'BUY' ? 'bg-green-600' : 
-                      signal.signal === 'SELL' ? 'bg-red-600' : 'bg-gray-600'
-                    }`}>
+                    <div className={`px-3 py-1 rounded-full text-sm font-bold ${getSignalColor(signal.signal)}`}>
                       {signal.signal} ({(signal.strength * 100).toFixed(0)}%)
                     </div>
                   )}
@@ -250,15 +298,15 @@ const TradingDashboard = () => {
                   <div className="space-y-2 mb-4">
                     <div className="flex justify-between">
                       <span className="text-gray-400">Bid:</span>
-                      <span className="font-mono">{market.bid.toFixed(symbol === 'USDJPY' ? 2 : 4)}</span>
+                      <span className="font-mono text-green-400">{market.bid.toFixed(symbol === 'USDJPY' ? 2 : 4)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-400">Ask:</span>
-                      <span className="font-mono">{market.ask.toFixed(symbol === 'USDJPY' ? 2 : 4)}</span>
+                      <span className="font-mono text-red-400">{market.ask.toFixed(symbol === 'USDJPY' ? 2 : 4)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-400">Spread:</span>
-                      <span className="font-mono">{(market.spread * 10000).toFixed(1)} pips</span>
+                      <span className="font-mono text-yellow-400">{(market.spread * 10000).toFixed(1)} pips</span>
                     </div>
                   </div>
                 )}
@@ -267,10 +315,7 @@ const TradingDashboard = () => {
                   <div className="space-y-2 mb-4">
                     <div className="flex justify-between">
                       <span className="text-gray-400">RSI:</span>
-                      <span className={`font-mono ${
-                        indicator.rsi < 30 ? 'text-green-400' : 
-                        indicator.rsi > 70 ? 'text-red-400' : 'text-yellow-400'
-                      }`}>
+                      <span className={`font-mono ${getRSIColor(indicator.rsi)}`}>
                         {indicator.rsi.toFixed(1)}
                       </span>
                     </div>
@@ -292,9 +337,9 @@ const TradingDashboard = () => {
                 <button
                   onClick={() => executeTrade(symbol)}
                   disabled={!riskMetrics?.can_trade}
-                  className={`w-full py-2 px-4 rounded-lg font-semibold ${
+                  className={`w-full py-2 px-4 rounded-lg font-semibold transition-all ${
                     riskMetrics?.can_trade 
-                      ? 'bg-blue-600 hover:bg-blue-700 text-white' 
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white hover:transform hover:scale-105' 
                       : 'bg-gray-600 text-gray-400 cursor-not-allowed'
                   }`}
                 >
@@ -347,7 +392,7 @@ const TradingDashboard = () => {
                       <td className="py-3">
                         <button
                           onClick={() => closePosition(position.id)}
-                          className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-xs"
+                          className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-xs transition-all hover:transform hover:scale-105"
                         >
                           Close
                         </button>
