@@ -14,7 +14,7 @@ import uuid
 import pandas as pd
 import numpy as np
 
-# Import advanced trading engine
+# Import advanced trading engine and economic intelligence
 from advanced_trading_engine import (
     AdvancedTradingEngine,
     AdvancedTechnicalIndicators,
@@ -22,6 +22,15 @@ from advanced_trading_engine import (
     AdvancedTradeSignal,
     PerformanceMetrics,
     TradingTimeManager
+)
+
+from economic_intelligence import (
+    EconomicIntelligenceEngine,
+    FundamentalAnalysis,
+    EconomicEvent,
+    MarketNews,
+    CentralBankAction,
+    economic_engine
 )
 
 ROOT_DIR = Path(__file__).parent
