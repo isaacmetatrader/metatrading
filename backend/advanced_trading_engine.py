@@ -243,8 +243,8 @@ class AdvancedTradingEngine:
     def calculate_advanced_indicators(self, symbol: str) -> AdvancedTechnicalIndicators:
         """Calculate all advanced technical indicators"""
         
-        # Generate market data
-        df = self.generate_market_data(symbol, 200)
+        # Generate market data with enhanced features
+        df, support_level, resistance_level, fibonacci_levels = self.generate_market_data(symbol, 200)
         
         # Basic indicators (from existing system)
         from ta.momentum import RSIIndicator
