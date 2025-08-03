@@ -298,11 +298,12 @@ class AdvancedTradingEngine:
         volume_ratio = current_volume / volume_sma if volume_sma > 0 else 1.0
         volume_confirmation = volume_ratio > 1.2
         
-        # Support/Resistance levels (simplified)
-        recent_highs = df['high'].tail(50)
-        recent_lows = df['low'].tail(50)
-        resistance_level = recent_highs.quantile(0.95)
-        support_level = recent_lows.quantile(0.05)
+        # Support/Resistance levels (enhanced)
+        if support_level is None or resistance_level is None:
+            recent_highs = df['high'].tail(50)
+            recent_lows = df['low'].tail(50)
+            resistance_level = recent_highs.quantile(0.95)
+            support_level = recent_lows.quantile(0.05)
         
         # Determine price position
         if current_price > resistance_level:
@@ -312,13 +313,15 @@ class AdvancedTradingEngine:
         else:
             price_position = "BETWEEN"
         
-        # Fibonacci levels (simplified)
-        price_range = recent_highs.max() - recent_lows.min()
-        fib_levels = [
-            recent_lows.min() + price_range * 0.236,
-            recent_lows.min() + price_range * 0.382,
-            recent_lows.min() + price_range * 0.618,
-        ]
+        # Fibonacci levels (enhanced)
+        if not fibonacci_levels:
+            # Generate basic fibonacci levels
+            price_range = resistance_level - support_level
+            fibonacci_levels = [
+                support_level + price_range * 0.236,
+                support_level + price_range * 0.382,
+                support_level + price_range * 0.618,
+            ]
         
         return AdvancedTechnicalIndicators(
             symbol=symbol,
@@ -342,7 +345,7 @@ class AdvancedTradingEngine:
             volume_confirmation=volume_confirmation,
             support_level=support_level,
             resistance_level=resistance_level,
-            fibonacci_levels=fib_levels,
+            fibonacci_levels=fibonacci_levels,
             price_position=price_position
         )
     
