@@ -492,6 +492,95 @@ async def reset_configuration():
         "complexity_score": config_manager.get_feature_complexity_score()
     }
 
+# Auto-Trading Engine API Endpoints
+@api_router.post("/auto-trading/start")
+async def start_auto_trading():
+    """Start the auto-trading engine"""
+    try:
+        auto_engine.start_auto_trading()
+        return {
+            "success": True,
+            "message": "Auto-trading engine started successfully",
+            "status": auto_engine.get_auto_trading_status().dict()
+        }
+    except Exception as e:
+        logger.error(f"Error starting auto-trading: {e}")
+        return {
+            "success": False,
+            "message": f"Failed to start auto-trading: {str(e)}"
+        }
+
+@api_router.post("/auto-trading/stop")
+async def stop_auto_trading():
+    """Stop the auto-trading engine"""
+    try:
+        auto_engine.stop_auto_trading()
+        return {
+            "success": True,
+            "message": "Auto-trading engine stopped successfully",
+            "status": auto_engine.get_auto_trading_status().dict()
+        }
+    except Exception as e:
+        logger.error(f"Error stopping auto-trading: {e}")
+        return {
+            "success": False,
+            "message": f"Failed to stop auto-trading: {str(e)}"
+        }
+
+@api_router.get("/auto-trading/status")
+async def get_auto_trading_status():
+    """Get current auto-trading status and metrics"""
+    try:
+        status = auto_engine.get_auto_trading_status()
+        history = auto_engine.get_auto_trades_history()
+        
+        return {
+            "status": status.dict(),
+            "history": history[-10:] if history else [],  # Last 10 trades
+            "total_history_count": len(history),
+            "engine_active": auto_engine.is_active
+        }
+    except Exception as e:
+        logger.error(f"Error getting auto-trading status: {e}")
+        return {
+            "status": {
+                "is_active": False,
+                "last_analysis": None,
+                "total_auto_trades": 0,
+                "successful_auto_trades": 0,
+                "auto_win_rate": 0.0,
+                "current_evaluations": {},
+                "next_evaluation": None
+            },
+            "history": [],
+            "total_history_count": 0,
+            "engine_active": False
+        }
+
+@api_router.get("/auto-trading/evaluations")
+async def get_current_evaluations():
+    """Get current probability evaluations for all trading pairs"""
+    try:
+        evaluations = {}
+        
+        for symbol in TRADING_PAIRS:
+            probability = await auto_engine.calculate_trade_probability(symbol)
+            evaluations[symbol] = probability.dict()
+        
+        return {
+            "evaluations": evaluations,
+            "timestamp": datetime.now().isoformat(),
+            "engine_active": auto_engine.is_active
+        }
+    except Exception as e:
+        logger.error(f"Error getting current evaluations: {e}")
+        return {
+            "evaluations": {},
+            "timestamp": datetime.now().isoformat(),
+            "engine_active": False,
+            "error": str(e)
+        }
+
 @api_router.get("/performance")
 async def get_performance_metrics():
     """Get comprehensive performance metrics"""
