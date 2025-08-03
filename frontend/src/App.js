@@ -1035,6 +1035,48 @@ const AdvancedTradingDashboard = () => {
                             Multiplier for very high probability trades (90%+)
                           </div>
                         </div>
+
+                        <div className="bg-gray-800 p-4 rounded-lg">
+                          <label className="block text-sm text-gray-400 mb-2">Ultra High Probability Threshold</label>
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="range"
+                              min="0.95"
+                              max="0.99"
+                              step="0.001"
+                              value={leverageSettings.min_probability_for_ultra_high_leverage || 0.98}
+                              onChange={(e) => updateLeverageSettings({ min_probability_for_ultra_high_leverage: parseFloat(e.target.value) })}
+                              className="flex-1"
+                            />
+                            <span className="text-lg font-bold text-purple-400 w-16">
+                              {(leverageSettings.min_probability_for_ultra_high_leverage * 100)?.toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Minimum probability needed for ultra high leverage (95%-99%)
+                          </div>
+                        </div>
+
+                        <div className="bg-gray-800 p-4 rounded-lg">
+                          <label className="block text-sm text-gray-400 mb-2">Ultra High Probability Multiplier</label>
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="range"
+                              min="10"
+                              max="100"
+                              step="1"
+                              value={leverageSettings.leverage_multiplier_ultra_high_prob || 50.0}
+                              onChange={(e) => updateLeverageSettings({ leverage_multiplier_ultra_high_prob: parseFloat(e.target.value) })}
+                              className="flex-1"
+                            />
+                            <span className="text-lg font-bold text-purple-400 w-16">
+                              {leverageSettings.leverage_multiplier_ultra_high_prob?.toFixed(0)}x
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Multiplier for ultra high probability trades (98%+) - MAX 400x TOTAL
+                          </div>
+                        </div>
                       </>
                     )}
                     
