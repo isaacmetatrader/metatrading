@@ -594,7 +594,10 @@ async def get_leverage_settings():
             "enable_dynamic_leverage": config.enable_dynamic_leverage,
             "min_probability_for_high_leverage": config.min_probability_for_high_leverage,
             "leverage_multiplier_high_prob": config.leverage_multiplier_high_prob,
-            "leverage_multiplier_very_high_prob": config.leverage_multiplier_very_high_prob
+            "leverage_multiplier_very_high_prob": config.leverage_multiplier_very_high_prob,
+            "min_probability_for_ultra_high_leverage": config.min_probability_for_ultra_high_leverage,
+            "leverage_multiplier_ultra_high_prob": config.leverage_multiplier_ultra_high_prob,
+            "absolute_max_leverage": config.absolute_max_leverage
         }
     except Exception as e:
         logger.error(f"Error getting leverage settings: {e}")
