@@ -370,6 +370,127 @@ const AdvancedTradingDashboard = () => {
     return false;
   };
 
+  // Audio Alert System for Connection Issues and Open Positions
+  const initializeAudioContext = () => {
+    if (!audioContext) {
+      const context = new (window.AudioContext || window.webkitAudioContext)();
+      setAudioContext(context);
+      return context;
+    }
+    return audioContext;
+  };
+
+  const playAlertBeep = (type = 'warning', duration = 500, frequency = 800) => {
+    try {
+      const context = initializeAudioContext();
+      if (context.state === 'suspended') {
+        context.resume();
+      }
+      
+      const oscillator = context.createOscillator();
+      const gainNode = context.createGain();
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(context.destination);
+      
+      // Different beep patterns for different alerts
+      if (type === 'critical') {
+        // Rapid beeping for critical issues (disconnection with open positions)
+        frequency = 1000;
+        duration = 300;
+        gainNode.gain.setValueAtTime(0.3, context.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + duration / 1000);
+      } else if (type === 'warning') {
+        // Slower beeping for warnings (poor connection)
+        frequency = 600;
+        duration = 800;
+        gainNode.gain.setValueAtTime(0.2, context.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + duration / 1000);
+      }
+      
+      oscillator.frequency.setValueAtTime(frequency, context.currentTime);
+      oscillator.type = 'triangle';
+      oscillator.start(context.currentTime);
+      oscillator.stop(context.currentTime + duration / 1000);
+      
+    } catch (error) {
+      console.error('Error playing audio alert:', error);
+    }
+  };
+
+  const startCriticalAlert = () => {
+    if (audioAlertActive) return;
+    
+    setAudioAlertActive(true);
+    
+    const criticalAlertInterval = setInterval(() => {
+      if (disconnectedWithPositions && hasOpenPositions) {
+        playAlertBeep('critical');
+        // Play three rapid beeps
+        setTimeout(() => playAlertBeep('critical'), 400);
+        setTimeout(() => playAlertBeep('critical'), 800);
+      } else {
+        clearInterval(criticalAlertInterval);
+        setAudioAlertActive(false);
+      }
+    }, 2000); // Beep every 2 seconds until user attention
+  };
+
+  const stopCriticalAlert = () => {
+    setAudioAlertActive(false);
+    setDisconnectedWithPositions(false);
+  };
+
+  const checkConnectionStrength = async () => {
+    try {
+      const startTime = Date.now();
+      const response = await axios.get(`${API}/account`, { timeout: 5000 });
+      const endTime = Date.now();
+      const responseTime = endTime - startTime;
+      
+      let strength = 'good';
+      
+      if (responseTime > 3000) {
+        strength = 'poor';
+        // Play warning beep for poor connection
+        playAlertBeep('warning');
+      } else if (responseTime > 1500) {
+        strength = 'weak';
+      }
+      
+      setConnectionStrength(strength);
+      setLastConnectionCheck(new Date());
+      
+      // Check if disconnected while having open positions
+      if (response && response.status === 200) {
+        // Connection is OK, stop any critical alerts
+        if (disconnectedWithPositions) {
+          stopCriticalAlert();
+        }
+      }
+      
+      return true;
+    } catch (error) {
+      console.error('Connection check failed:', error);
+      setConnectionStrength('disconnected');
+      
+      // Critical: Check if we have open positions while disconnected
+      if (positions.length > 0) {
+        setDisconnectedWithPositions(true);
+        setHasOpenPositions(true);
+        startCriticalAlert(); // Start critical beeping
+      }
+      
+      return false;
+    }
+  };
+
+  const dismissAlert = () => {
+    stopCriticalAlert();
+    // User has acknowledged the alert
+    console.log('🔕 Alert dismissed by user');
+  };
+
   // Fetch economic intelligence data
   const fetchEconomicIntelligence = useCallback(async () => {
     try {
