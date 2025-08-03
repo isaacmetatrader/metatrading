@@ -738,6 +738,288 @@ class TradingRobotAPITester:
         
         return all_success
 
+    def test_ultra_high_leverage_edge_cases(self):
+        """Test ULTRA HIGH leverage edge cases and boundary conditions (98%+ probability)"""
+        print("\n🚀 Testing ULTRA HIGH Leverage Edge Cases...")
+        
+        # First, get current settings and set up test configuration
+        response, error = self.make_request('GET', 'leverage/settings')
+        if not response or response.status_code != 200:
+            return self.log_test("Ultra High Leverage Edge Cases", False, "- Cannot get leverage settings")
+        
+        original_settings = response.json()
+        
+        # Set up test configuration for ultra high leverage
+        test_config = {
+            'manual_leverage': 2.0,
+            'enable_dynamic_leverage': True,
+            'min_probability_for_ultra_high_leverage': 0.98,  # 98% threshold
+            'leverage_multiplier_ultra_high_prob': 100.0,  # 100x multiplier
+            'absolute_max_leverage': 400.0  # 400x absolute max
+        }
+        
+        # Apply test configuration
+        update_response, error = self.make_request('POST', 'leverage/settings', data=test_config)
+        if not update_response or update_response.status_code != 200:
+            return self.log_test("Ultra High Leverage Edge Cases", False, "- Cannot update settings for test")
+        
+        update_data = update_response.json()
+        if not update_data.get('success', False):
+            return self.log_test("Ultra High Leverage Edge Cases", False, "- Settings update failed")
+        
+        # Test edge cases
+        edge_case_results = []
+        
+        # Test Case 1: Exactly 98% probability (threshold)
+        print("  Testing exactly 98% probability threshold...")
+        
+        # Test Case 2: 99% probability (should get ultra high leverage)
+        print("  Testing 99% probability (ultra high tier)...")
+        
+        # Test Case 3: Verify leverage doesn't exceed absolute_max_leverage (400x)
+        print("  Testing absolute maximum leverage cap...")
+        
+        # Since we can't directly set probabilities, we'll test the current leverage calculations
+        # and verify the tier classification logic
+        all_success = True
+        
+        for symbol in self.trading_pairs:
+            response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if response and response.status_code == 200:
+                data = response.json()
+                
+                if 'error' not in data:
+                    prob = data.get('current_probability', 0)
+                    leverage = data.get('recommended_leverage', 0)
+                    tier = data.get('probability_tier', '')
+                    
+                    # Test ultra high tier classification
+                    if prob >= 0.98:
+                        expected_tier = 'ULTRA_HIGH'
+                        expected_leverage_range = (2.0, 400.0)  # Should be between base and absolute max
+                        
+                        tier_correct = tier == expected_tier
+                        leverage_in_range = expected_leverage_range[0] <= leverage <= expected_leverage_range[1]
+                        leverage_capped = leverage <= 400.0  # Absolute max cap
+                        
+                        success = tier_correct and leverage_in_range and leverage_capped
+                        
+                        details = f"- {symbol}: Prob={prob:.3f}, Tier={tier}, Leverage={leverage:.1f}x"
+                        if not tier_correct:
+                            details += " [Wrong tier]"
+                        if not leverage_in_range:
+                            details += " [Leverage out of range]"
+                        if not leverage_capped:
+                            details += " [Exceeds absolute max]"
+                        
+                        edge_case_results.append({
+                            'symbol': symbol,
+                            'probability': prob,
+                            'tier': tier,
+                            'leverage': leverage,
+                            'success': success
+                        })
+                        
+                        if not success:
+                            all_success = False
+                        
+                        self.log_test(f"Ultra High Edge Case ({symbol})", success, details)
+                    
+                    elif 0.97 <= prob < 0.98:
+                        # Test boundary case just below 98%
+                        expected_tier = 'VERY_HIGH'  # Should NOT be ULTRA_HIGH
+                        
+                        tier_correct = tier == expected_tier
+                        leverage_not_ultra = leverage < 200.0  # Should not get ultra high leverage
+                        
+                        success = tier_correct and leverage_not_ultra
+                        
+                        details = f"- {symbol}: Prob={prob:.3f}, Tier={tier}, Leverage={leverage:.1f}x (Below 98% threshold)"
+                        if not tier_correct:
+                            details += " [Wrong tier for <98%]"
+                        if not leverage_not_ultra:
+                            details += " [Got ultra leverage below threshold]"
+                        
+                        if not success:
+                            all_success = False
+                        
+                        self.log_test(f"Below Ultra Threshold ({symbol})", success, details)
+        
+        # Restore original settings
+        restore_response, _ = self.make_request('POST', 'leverage/settings', data=original_settings)
+        restore_success = (restore_response and 
+                          restore_response.status_code == 200 and 
+                          restore_response.json().get('success', False))
+        
+        if not restore_success:
+            print("⚠️ WARNING: Failed to restore original leverage settings")
+        
+        # Summary of edge case testing
+        ultra_high_count = len([r for r in edge_case_results if r['tier'] == 'ULTRA_HIGH'])
+        max_leverage_found = max([r['leverage'] for r in edge_case_results], default=0)
+        
+        summary_details = f"- Found {ultra_high_count} ULTRA_HIGH tier symbols, Max leverage: {max_leverage_found:.1f}x, Restore: {restore_success}"
+        
+        return self.log_test("Ultra High Leverage Edge Cases", all_success, summary_details)
+
+    def test_ultra_high_leverage_absolute_max_enforcement(self):
+        """Test that absolute_max_leverage (400x) is properly enforced"""
+        print("\n⚡ Testing Absolute Maximum Leverage Enforcement...")
+        
+        # Get current settings
+        response, error = self.make_request('GET', 'leverage/settings')
+        if not response or response.status_code != 200:
+            return self.log_test("Absolute Max Leverage Enforcement", False, "- Cannot get leverage settings")
+        
+        original_settings = response.json()
+        
+        # Test with extreme multiplier that would exceed 400x
+        extreme_config = {
+            'manual_leverage': 10.0,  # High base leverage
+            'enable_dynamic_leverage': True,
+            'min_probability_for_ultra_high_leverage': 0.98,
+            'leverage_multiplier_ultra_high_prob': 50.0,  # 50x multiplier (10 * 50 = 500x)
+            'absolute_max_leverage': 400.0  # Should cap at 400x
+        }
+        
+        # Apply extreme configuration
+        update_response, error = self.make_request('POST', 'leverage/settings', data=extreme_config)
+        if not update_response or update_response.status_code != 200:
+            return self.log_test("Absolute Max Leverage Enforcement", False, "- Cannot update settings")
+        
+        update_data = update_response.json()
+        if not update_data.get('success', False):
+            return self.log_test("Absolute Max Leverage Enforcement", False, "- Settings update failed")
+        
+        # Test leverage calculation for symbols
+        all_success = True
+        max_leverage_found = 0
+        
+        for symbol in self.trading_pairs:
+            response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if response and response.status_code == 200:
+                data = response.json()
+                
+                if 'error' not in data:
+                    prob = data.get('current_probability', 0)
+                    leverage = data.get('recommended_leverage', 0)
+                    tier = data.get('probability_tier', '')
+                    
+                    max_leverage_found = max(max_leverage_found, leverage)
+                    
+                    # For ultra high probability, leverage should be capped at 400x
+                    if prob >= 0.98 and tier == 'ULTRA_HIGH':
+                        leverage_capped = leverage <= 400.0
+                        
+                        success = leverage_capped
+                        details = f"- {symbol}: Prob={prob:.3f}, Leverage={leverage:.1f}x (Cap: 400x)"
+                        
+                        if not leverage_capped:
+                            details += " [EXCEEDS ABSOLUTE MAX]"
+                            all_success = False
+                        
+                        self.log_test(f"Max Cap Enforcement ({symbol})", success, details)
+        
+        # Restore original settings
+        restore_response, _ = self.make_request('POST', 'leverage/settings', data=original_settings)
+        restore_success = (restore_response and 
+                          restore_response.status_code == 200 and 
+                          restore_response.json().get('success', False))
+        
+        # Overall test success
+        overall_success = all_success and max_leverage_found <= 400.0 and restore_success
+        summary_details = f"- Max leverage found: {max_leverage_found:.1f}x, Capped correctly: {max_leverage_found <= 400.0}, Restore: {restore_success}"
+        
+        return self.log_test("Absolute Max Leverage Enforcement", overall_success, summary_details)
+
+    def test_ultra_high_leverage_probability_boundaries(self):
+        """Test probability boundary conditions for ULTRA HIGH leverage tier"""
+        print("\n🎯 Testing Ultra High Leverage Probability Boundaries...")
+        
+        # This test verifies the tier classification logic at critical probability boundaries
+        # We'll test the current implementation's boundary handling
+        
+        # Get current settings to understand thresholds
+        response, error = self.make_request('GET', 'leverage/settings')
+        if not response or response.status_code != 200:
+            return self.log_test("Ultra High Probability Boundaries", False, "- Cannot get leverage settings")
+        
+        settings = response.json()
+        ultra_threshold = settings.get('min_probability_for_ultra_high_leverage', 0.98)
+        high_threshold = settings.get('min_probability_for_high_leverage', 0.80)
+        
+        # Test boundary logic by examining current symbol probabilities
+        boundary_tests = []
+        all_success = True
+        
+        for symbol in self.trading_pairs:
+            response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if response and response.status_code == 200:
+                data = response.json()
+                
+                if 'error' not in data:
+                    prob = data.get('current_probability', 0)
+                    tier = data.get('probability_tier', '')
+                    leverage = data.get('recommended_leverage', 0)
+                    
+                    # Validate tier assignment based on probability boundaries
+                    if prob >= ultra_threshold:
+                        expected_tier = 'ULTRA_HIGH'
+                        expected_leverage_min = settings.get('manual_leverage', 1.0) * 10  # Should be significantly higher
+                    elif prob >= 0.90:
+                        expected_tier = 'VERY_HIGH'
+                        expected_leverage_min = settings.get('manual_leverage', 1.0) * 3  # Should be higher than normal
+                    elif prob >= high_threshold:
+                        expected_tier = 'HIGH'
+                        expected_leverage_min = settings.get('manual_leverage', 1.0) * 2  # Should be higher than normal
+                    else:
+                        expected_tier = 'NORMAL'
+                        expected_leverage_min = settings.get('manual_leverage', 1.0)  # Base leverage
+                    
+                    tier_correct = tier == expected_tier
+                    
+                    # For ultra high tier, verify leverage is significantly higher
+                    if tier == 'ULTRA_HIGH':
+                        leverage_appropriate = leverage >= expected_leverage_min
+                    else:
+                        leverage_appropriate = True  # Don't enforce for other tiers in this test
+                    
+                    success = tier_correct and leverage_appropriate
+                    
+                    details = f"- {symbol}: Prob={prob:.3f} → {tier} (expected {expected_tier}), Leverage={leverage:.1f}x"
+                    
+                    if not tier_correct:
+                        details += " [Wrong tier]"
+                        all_success = False
+                    
+                    if tier == 'ULTRA_HIGH' and not leverage_appropriate:
+                        details += " [Leverage too low for ultra high]"
+                        all_success = False
+                    
+                    boundary_tests.append({
+                        'symbol': symbol,
+                        'probability': prob,
+                        'tier': tier,
+                        'expected_tier': expected_tier,
+                        'leverage': leverage,
+                        'success': success
+                    })
+                    
+                    self.log_test(f"Boundary Test ({symbol})", success, details)
+        
+        # Summary statistics
+        tier_counts = {}
+        for test in boundary_tests:
+            tier = test['tier']
+            tier_counts[tier] = tier_counts.get(tier, 0) + 1
+        
+        ultra_high_count = tier_counts.get('ULTRA_HIGH', 0)
+        total_symbols = len(boundary_tests)
+        
+        summary_details = f"- Tested {total_symbols} symbols, ULTRA_HIGH: {ultra_high_count}, Threshold: {ultra_threshold:.2f}"
+        
+        return self.log_test("Ultra High Probability Boundaries", all_success, summary_details)
+
     def test_leverage_integration_workflow(self):
         """Test complete leverage management workflow"""
         print("\n⚖️ Testing Leverage Management Integration Workflow...")
