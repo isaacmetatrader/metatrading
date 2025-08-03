@@ -588,3 +588,59 @@ class AdvancedTradingEngine:
                 return True, f"Poor Sharpe ratio: {metrics.sharpe_ratio:.2f}"
         
         return False, "Trading allowed"
+    
+    def update_positions_with_trailing_stops(self):
+        """Update positions with trailing stop functionality"""
+        for position in self.positions:
+            if not position.get('trailing_stop_active', False):
+                continue
+                
+            current_profit_pct = position.get('profit', 0) / (position.get('volume', 1) * position.get('open_price', 1) * 1000)
+            
+            # Check if profit reached 50% of take profit to activate trailing stop
+            tp_pips = abs(position.get('take_profit', 0) - position.get('open_price', 0))
+            sl_pips = abs(position.get('stop_loss', 0) - position.get('open_price', 0))
+            
+            if tp_pips > 0:
+                profit_percentage = abs(position.get('current_price', 0) - position.get('open_price', 0)) / tp_pips
+                
+                if profit_percentage >= 0.5 and not position.get('breakeven_moved', False):
+                    # Move stop loss to breakeven
+                    position['stop_loss'] = position.get('open_price', 0)
+                    position['breakeven_moved'] = True
+                    logger.info(f"Moved stop loss to breakeven for {position.get('symbol', '')} position")
+                
+                elif profit_percentage >= 0.75:
+                    # Trail stop loss closer
+                    if position.get('type', '') == 'BUY':
+                        new_sl = position.get('current_price', 0) - (sl_pips * 0.5)
+                        if new_sl > position.get('stop_loss', 0):
+                            position['stop_loss'] = new_sl
+                    else:
+                        new_sl = position.get('current_price', 0) + (sl_pips * 0.5)
+                        if new_sl < position.get('stop_loss', 0):
+                            position['stop_loss'] = new_sl
+    
+    def calculate_fibonacci_levels(self, symbol: str, high: float, low: float) -> List[float]:
+        """Calculate Fibonacci retracement levels"""
+        price_range = high - low
+        
+        fibonacci_ratios = [0.236, 0.382, 0.500, 0.618, 0.786]
+        fibonacci_levels = []
+        
+        for ratio in fibonacci_ratios:
+            level = high - (price_range * ratio)
+            fibonacci_levels.append(level)
+        
+        return fibonacci_levels
+    
+    def find_support_resistance_levels(self, df: pd.DataFrame) -> Tuple[float, float]:
+        """Find key support and resistance levels"""
+        high_prices = df['high'].tail(50)
+        low_prices = df['low'].tail(50)
+        
+        # Use quantiles to find support and resistance
+        resistance = high_prices.quantile(0.95)
+        support = low_prices.quantile(0.05)
+        
+        return support, resistance
