@@ -13,7 +13,7 @@
   "enable_dynamic_leverage": true,
   "manual_leverage": 50.0,
   "max_leverage": 1.0,
-  "min_probability_for_high_leverage": 1.0,
+  "min_probability_for_high_leverage": 0.9,
   "leverage_multiplier_high_prob": 3.0,
   "leverage_multiplier_very_high_prob": 5.0,
   "enable_fundamental_analysis": true,
