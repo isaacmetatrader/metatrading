@@ -278,7 +278,19 @@ class AutoTradingEngine:
                 await economic_engine.close()
         
         # Obtener métricas de riesgo y estado
-        risk_metrics = self.trading_engine.get_risk_metrics()
+        # Create a simple risk metrics object from trading engine attributes
+        class RiskMetrics:
+            def __init__(self, engine):
+                self.daily_pnl = engine.daily_pnl
+                self.daily_pnl_percentage = (engine.daily_pnl / engine.account_balance) * 100
+                self.current_drawdown = engine.current_drawdown
+                self.overall_risk_score = max(1, min(10, int(
+                    abs(self.daily_pnl_percentage) * 2 + 
+                    self.current_drawdown / 2 + 
+                    len(engine.positions)
+                )))
+        
+        risk_metrics = RiskMetrics(self.trading_engine)
         positions_count = len([p for p in self.trading_engine.positions if p.get('auto_trade', False)])
         
         # Calcular probabilidades por categoría
