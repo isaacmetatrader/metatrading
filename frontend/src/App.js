@@ -175,6 +175,51 @@ const AdvancedTradingDashboard = () => {
     }
   };
 
+  // Leverage management functions
+  const fetchLeverageSettings = async () => {
+    try {
+      const response = await axios.get(`${API}/leverage/settings`);
+      setLeverageSettings(response.data);
+    } catch (error) {
+      console.error('Error fetching leverage settings:', error);
+    }
+  };
+
+  const updateLeverageSettings = async (settings) => {
+    try {
+      const response = await axios.post(`${API}/leverage/settings`, settings);
+      if (response.data.success) {
+        setLeverageSettings(response.data.settings);
+        console.log('Leverage settings updated:', response.data.message);
+      } else {
+        alert(`Failed to update leverage settings: ${response.data.message}`);
+      }
+    } catch (error) {
+      console.error('Error updating leverage settings:', error);
+      alert('Error updating leverage settings. Check console for details.');
+    }
+  };
+
+  const fetchCurrentLeverages = async () => {
+    try {
+      const leveragePromises = TRADING_PAIRS.map(async (symbol) => {
+        const response = await axios.get(`${API}/leverage/current/${symbol}`);
+        return { symbol, data: response.data };
+      });
+      
+      const results = await Promise.all(leveragePromises);
+      const newLeverages = {};
+      
+      results.forEach(({ symbol, data }) => {
+        newLeverages[symbol] = data;
+      });
+      
+      setCurrentLeverages(newLeverages);
+    } catch (error) {
+      console.error('Error fetching current leverages:', error);
+    }
+  };
+
   // Fetch economic intelligence data
   const fetchEconomicIntelligence = useCallback(async () => {
     try {
