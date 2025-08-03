@@ -572,10 +572,16 @@ class AutoTradingEngine:
             base_tp_pips = 30  # Base take profit
             
             # Adjust SL/TP based on leverage (higher leverage = tighter stops)
-            if leverage >= 5.0:  # Very high leverage
+            if leverage >= 50.0:  # Ultra high leverage (98%+ probability)
+                sl_multiplier = 0.3  # Very tight stop loss for ultra high leverage
+                tp_multiplier = 2.0  # Much wider take profit to account for extreme leverage
+            elif leverage >= 10.0:  # Very high leverage
+                sl_multiplier = 0.5  # Tight stop loss
+                tp_multiplier = 1.8  # Wider take profit to account for higher risk
+            elif leverage >= 5.0:  # High leverage
                 sl_multiplier = 0.6  # Tighter stop loss
                 tp_multiplier = 1.5  # Wider take profit to account for higher risk
-            elif leverage >= 3.0:  # High leverage
+            elif leverage >= 3.0:  # Medium leverage
                 sl_multiplier = 0.8  # Slightly tighter stop loss
                 tp_multiplier = 1.3  # Slightly wider take profit
             else:  # Normal leverage
