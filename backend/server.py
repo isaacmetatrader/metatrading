@@ -581,6 +581,121 @@ async def get_current_evaluations():
             "error": str(e)
         }
 
+# Leverage Management API Endpoints
+@api_router.get("/leverage/settings")
+async def get_leverage_settings():
+    """Get current leverage configuration"""
+    try:
+        config = config_manager.get_config()
+        
+        return {
+            "manual_leverage": config.manual_leverage,
+            "max_leverage": config.max_leverage,
+            "enable_dynamic_leverage": config.enable_dynamic_leverage,
+            "min_probability_for_high_leverage": config.min_probability_for_high_leverage,
+            "leverage_multiplier_high_prob": config.leverage_multiplier_high_prob,
+            "leverage_multiplier_very_high_prob": config.leverage_multiplier_very_high_prob
+        }
+    except Exception as e:
+        logger.error(f"Error getting leverage settings: {e}")
+        return {
+            "error": str(e),
+            "manual_leverage": 1.0,
+            "max_leverage": 10.0,
+            "enable_dynamic_leverage": True
+        }
+
+@api_router.post("/leverage/settings")
+async def update_leverage_settings(leverage_settings: dict):
+    """Update leverage configuration"""
+    try:
+        # Validate leverage settings
+        valid_keys = [
+            "manual_leverage", "max_leverage", "enable_dynamic_leverage",
+            "min_probability_for_high_leverage", "leverage_multiplier_high_prob",
+            "leverage_multiplier_very_high_prob"
+        ]
+        
+        # Filter only valid keys
+        filtered_settings = {k: v for k, v in leverage_settings.items() if k in valid_keys}
+        
+        # Validate ranges
+        if "manual_leverage" in filtered_settings:
+            filtered_settings["manual_leverage"] = max(0.1, min(filtered_settings["manual_leverage"], 50.0))
+        
+        if "max_leverage" in filtered_settings:
+            filtered_settings["max_leverage"] = max(1.0, min(filtered_settings["max_leverage"], 100.0))
+        
+        if "min_probability_for_high_leverage" in filtered_settings:
+            filtered_settings["min_probability_for_high_leverage"] = max(0.5, min(filtered_settings["min_probability_for_high_leverage"], 1.0))
+        
+        # Update configuration
+        success = config_manager.update_config(filtered_settings)
+        
+        if success:
+            new_config = config_manager.get_config()
+            return {
+                "success": True,
+                "message": "Leverage settings updated successfully",
+                "settings": {
+                    "manual_leverage": new_config.manual_leverage,
+                    "max_leverage": new_config.max_leverage,
+                    "enable_dynamic_leverage": new_config.enable_dynamic_leverage,
+                    "min_probability_for_high_leverage": new_config.min_probability_for_high_leverage,
+                    "leverage_multiplier_high_prob": new_config.leverage_multiplier_high_prob,
+                    "leverage_multiplier_very_high_prob": new_config.leverage_multiplier_very_high_prob
+                }
+            }
+        else:
+            return {
+                "success": False,
+                "message": "Failed to update leverage settings"
+            }
+    except Exception as e:
+        logger.error(f"Error updating leverage settings: {e}")
+        return {
+            "success": False,
+            "message": f"Error updating leverage settings: {str(e)}"
+        }
+
+@api_router.get("/leverage/current/{symbol}")
+async def get_current_leverage_for_symbol(symbol: str):
+    """Get the current leverage that would be applied for a symbol based on its probability"""
+    try:
+        if symbol not in TRADING_PAIRS:
+            raise HTTPException(status_code=400, detail="Symbol not supported")
+        
+        # Calculate current probability
+        probability = await auto_engine.calculate_trade_probability(symbol)
+        
+        # Get configuration
+        config = config_manager.get_config()
+        
+        # Calculate what leverage would be used
+        leverage = auto_engine.calculate_dynamic_leverage(probability.success_probability, config)
+        
+        return {
+            "symbol": symbol,
+            "current_probability": probability.success_probability,
+            "recommended_leverage": leverage,
+            "leverage_type": "DYNAMIC" if config.enable_dynamic_leverage else "MANUAL",
+            "probability_tier": (
+                "VERY_HIGH" if probability.success_probability >= 0.90 else
+                "HIGH" if probability.success_probability >= config.min_probability_for_high_leverage else
+                "NORMAL"
+            ),
+            "base_leverage": config.manual_leverage,
+            "max_leverage": config.max_leverage
+        }
+    except Exception as e:
+        logger.error(f"Error getting current leverage for {symbol}: {e}")
+        return {
+            "symbol": symbol,
+            "error": str(e),
+            "recommended_leverage": 1.0,
+            "leverage_type": "ERROR"
+        }
+
 @api_router.get("/performance")
 async def get_performance_metrics():
     """Get comprehensive performance metrics"""
