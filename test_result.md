@@ -141,6 +141,18 @@ backend:
           agent: "testing"
           comment: "All 3 leverage endpoints working: GET/POST /api/leverage/settings and GET /api/leverage/current/{symbol}"
 
+  - task: "Dynamic leverage calculation integration"
+    implemented: true
+    working: true
+    file: "backend/auto_trading_engine.py"
+    stuck_count: 0
+    priority: "high"  
+    needs_retesting: false
+    status_history:
+        - working: true
+          agent: "testing"
+          comment: "Leverage calculation based on probability tiers working correctly (NORMAL, HIGH, VERY_HIGH)"
+
 frontend:
   - task: "Add START/STOP auto-trading button to configuration panel"
     implemented: true
