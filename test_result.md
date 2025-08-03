@@ -101,3 +101,74 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: Complete the integration of the Auto-Trading Engine with the main server and implement the START/STOP auto-trading button on the frontend.
+
+backend:
+  - task: "Complete auto-trading engine API endpoints integration"
+    implemented: false
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Need to add /api/auto-trading/start, /api/auto-trading/stop, /api/auto-trading/status endpoints and integrate auto_engine"
+
+  - task: "Auto-trading engine background cycle integration"
+    implemented: false
+    working: "NA"
+    file: "backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Need to integrate auto-trading cycle with WebSocket updates and periodic execution"
+
+frontend:
+  - task: "Add START/STOP auto-trading button to configuration panel"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Need to add auto-trading controls in the configuration panel with real-time status display"
+
+  - task: "Add auto-trading status display and metrics"
+    implemented: false
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "medium"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Need to show auto-trading win rate, active status, and probability evaluations"
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Complete auto-trading engine API endpoints integration"
+    - "Auto-trading engine background cycle integration"
+    - "Add START/STOP auto-trading button to configuration panel"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+    - agent: "main"
+      message: "Starting implementation of auto-trading engine integration. Backend API endpoints need to be added first, then frontend controls."
