@@ -966,12 +966,31 @@ async def enhanced_websocket_endpoint(websocket: WebSocket):
             performance = advanced_engine.calculate_performance_metrics()
             trading_status = await get_trading_status()
             
+            # Get auto-trading status
+            auto_trading_status = None
+            try:
+                auto_trading_status = auto_engine.get_auto_trading_status()
+                if hasattr(auto_trading_status, 'dict'):
+                    auto_trading_status = auto_trading_status.dict()
+                else:
+                    auto_trading_status = auto_trading_status.__dict__
+            except Exception as e:
+                logger.error(f"Error getting auto-trading status: {e}")
+                auto_trading_status = {
+                    "is_active": False,
+                    "last_analysis": None,
+                    "total_auto_trades": 0,
+                    "successful_auto_trades": 0,
+                    "auto_win_rate": 0.0
+                }
+            
             await manager.send_personal_message(json.dumps({
                 "type": "enhanced_status_update",
                 "positions": [p.dict() for p in positions],
                 "risk_metrics": risk_metrics.dict(),
                 "performance": performance.dict(),
-                "trading_status": trading_status.dict()
+                "trading_status": trading_status.dict(),
+                "auto_trading_status": auto_trading_status
             }, cls=DateTimeEncoder), websocket)
             
             await asyncio.sleep(5)  # Update every 5 seconds
