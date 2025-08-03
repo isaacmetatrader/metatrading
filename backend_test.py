@@ -688,17 +688,18 @@ class TradingRobotAPITester:
         return all_success
 
     def test_leverage_calculation_tiers(self):
-        """Test leverage calculation based on probability tiers"""
+        """Test leverage calculation based on probability tiers including ULTRA HIGH tier"""
         # First, get current leverage settings to understand the configuration
         response, error = self.make_request('GET', 'leverage/settings')
         if not response or response.status_code != 200:
-            return self.log_test("Leverage Tier Calculation", False, "- Cannot get leverage settings")
+            return self.log_test("Leverage Tier Calculation (Ultra High)", False, "- Cannot get leverage settings")
         
         settings = response.json()
-        min_prob_high = settings.get('min_probability_for_high_leverage', 0.7)
+        min_prob_high = settings.get('min_probability_for_high_leverage', 0.8)
+        min_prob_ultra_high = settings.get('min_probability_for_ultra_high_leverage', 0.98)
         
         # Test each symbol and analyze tier calculation logic
-        tier_results = {'NORMAL': 0, 'HIGH': 0, 'VERY_HIGH': 0}
+        tier_results = {'NORMAL': 0, 'HIGH': 0, 'VERY_HIGH': 0, 'ULTRA_HIGH': 0}
         all_success = True
         
         for symbol in self.trading_pairs:
@@ -710,8 +711,9 @@ class TradingRobotAPITester:
                     prob = data.get('current_probability', 0)
                     tier = data.get('probability_tier', '')
                     
-                    # Validate tier calculation logic
+                    # Validate tier calculation logic including ULTRA_HIGH
                     expected_tier = (
+                        'ULTRA_HIGH' if prob >= min_prob_ultra_high else
                         'VERY_HIGH' if prob >= 0.90 else
                         'HIGH' if prob >= min_prob_high else
                         'NORMAL'
@@ -731,7 +733,7 @@ class TradingRobotAPITester:
         # Summary of tier distribution
         total_symbols = sum(tier_results.values())
         if total_symbols > 0:
-            tier_summary = f"- Tier distribution: NORMAL={tier_results['NORMAL']}, HIGH={tier_results['HIGH']}, VERY_HIGH={tier_results['VERY_HIGH']}"
+            tier_summary = f"- Tier distribution: NORMAL={tier_results['NORMAL']}, HIGH={tier_results['HIGH']}, VERY_HIGH={tier_results['VERY_HIGH']}, ULTRA_HIGH={tier_results['ULTRA_HIGH']}"
             print(f"📊 {tier_summary}")
         
         return all_success
