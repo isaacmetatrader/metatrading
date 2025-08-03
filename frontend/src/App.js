@@ -627,6 +627,173 @@ const AdvancedTradingDashboard = () => {
               </div>
             </div>
 
+            {/* Auto-Trading Control Section */}
+            <div className="mt-6 p-6 bg-gradient-to-r from-purple-900 to-indigo-900 rounded-lg border-2 border-purple-400">
+              <h5 className="font-semibold mb-4 text-purple-200 text-lg">🤖 Auto-Trading Engine</h5>
+              
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Control Panel */}
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between p-4 bg-gray-800 rounded-lg">
+                    <div>
+                      <span className="text-lg font-semibold">Auto-Trading Status</span>
+                      <p className="text-sm text-gray-400">
+                        {autoTradingStatus?.is_active ? 'Engine is actively analyzing and executing trades' : 'Engine is stopped'}
+                      </p>
+                    </div>
+                    <div className={`px-4 py-2 rounded-full font-bold text-white ${
+                      autoTradingStatus?.is_active ? 'bg-green-500' : 'bg-red-500'
+                    }`}>
+                      {autoTradingStatus?.is_active ? '🟢 ACTIVE' : '🔴 STOPPED'}
+                    </div>
+                  </div>
+
+                  <div className="flex space-x-3">
+                    <button
+                      onClick={startAutoTrading}
+                      disabled={autoTradingStatus?.is_active}
+                      className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-all ${
+                        !autoTradingStatus?.is_active
+                          ? 'bg-green-600 hover:bg-green-700 text-white hover:transform hover:scale-105'
+                          : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                      }`}
+                    >
+                      🚀 START Auto-Trading
+                    </button>
+                    
+                    <button
+                      onClick={stopAutoTrading}
+                      disabled={!autoTradingStatus?.is_active}
+                      className={`flex-1 py-3 px-6 rounded-lg font-semibold transition-all ${
+                        autoTradingStatus?.is_active
+                          ? 'bg-red-600 hover:bg-red-700 text-white hover:transform hover:scale-105'
+                          : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                      }`}
+                    >
+                      🛑 STOP Auto-Trading
+                    </button>
+                  </div>
+
+                  {/* Auto-Trading Metrics */}
+                  {autoTradingStatus && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-gray-800 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-green-400">
+                          {autoTradingStatus.total_auto_trades || 0}
+                        </p>
+                        <p className="text-xs text-gray-400">Total Auto Trades</p>
+                      </div>
+                      
+                      <div className="bg-gray-800 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-blue-400">
+                          {autoTradingStatus.auto_win_rate ? (autoTradingStatus.auto_win_rate * 100).toFixed(1) : '0.0'}%
+                        </p>
+                        <p className="text-xs text-gray-400">Auto Win Rate</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Current Evaluations */}
+                <div className="space-y-4">
+                  <h6 className="font-semibold text-yellow-400">📊 Current Probability Analysis</h6>
+                  
+                  {Object.keys(currentEvaluations).length > 0 ? (
+                    <div className="space-y-3">
+                      {Object.entries(currentEvaluations).map(([symbol, evaluation]) => (
+                        <div key={symbol} className="bg-gray-800 p-3 rounded-lg">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="font-semibold">{symbol}</span>
+                            <div className={`px-2 py-1 rounded text-xs font-bold ${
+                              evaluation.recommendation === 'STRONG_TRADE' ? 'bg-green-600' :
+                              evaluation.recommendation === 'TRADE' ? 'bg-blue-600' :
+                              evaluation.recommendation === 'WAIT' ? 'bg-yellow-600' : 'bg-red-600'
+                            }`}>
+                              {evaluation.recommendation}
+                            </div>
+                          </div>
+                          
+                          <div className="text-sm space-y-1">
+                            <div className="flex justify-between">
+                              <span className="text-gray-400">Success Probability:</span>
+                              <span className={`font-bold ${
+                                evaluation.success_probability >= 0.7 ? 'text-green-400' :
+                                evaluation.success_probability >= 0.5 ? 'text-yellow-400' : 'text-red-400'
+                              }`}>
+                                {(evaluation.success_probability * 100).toFixed(1)}%
+                              </span>
+                            </div>
+                            
+                            <div className="flex justify-between">
+                              <span className="text-gray-400">Confidence:</span>
+                              <span className={`font-bold ${
+                                evaluation.confidence_level === 'VERY_HIGH' ? 'text-green-400' :
+                                evaluation.confidence_level === 'HIGH' ? 'text-blue-400' :
+                                evaluation.confidence_level === 'MEDIUM' ? 'text-yellow-400' : 'text-red-400'
+                              }`}>
+                                {evaluation.confidence_level}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-gray-800 p-4 rounded-lg text-center text-gray-400">
+                      <p>⏳ Probability analysis will appear here when auto-trading is active</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Auto-Trading History */}
+              {autoTradingHistory.length > 0 && (
+                <div className="mt-6">
+                  <h6 className="font-semibold text-cyan-400 mb-3">📈 Recent Auto-Trades</h6>
+                  <div className="bg-gray-800 rounded-lg overflow-hidden">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className="bg-gray-700">
+                          <tr>
+                            <th className="text-left py-2 px-3">Time</th>
+                            <th className="text-left py-2 px-3">Symbol</th>
+                            <th className="text-left py-2 px-3">Type</th>
+                            <th className="text-left py-2 px-3">Probability</th>
+                            <th className="text-left py-2 px-3">Result</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {autoTradingHistory.slice(0, 5).map((trade, index) => (
+                            <tr key={index} className="border-b border-gray-700">
+                              <td className="py-2 px-3 text-xs">
+                                {new Date(trade.timestamp).toLocaleTimeString()}
+                              </td>
+                              <td className="py-2 px-3 font-semibold">{trade.symbol}</td>
+                              <td className={`py-2 px-3 font-bold ${trade.type === 'BUY' ? 'text-green-400' : 'text-red-400'}`}>
+                                {trade.type}
+                              </td>
+                              <td className="py-2 px-3">
+                                <span className="text-blue-400">{(trade.probability * 100).toFixed(1)}%</span>
+                              </td>
+                              <td className="py-2 px-3">
+                                {trade.final_profit !== undefined ? (
+                                  <span className={trade.final_profit >= 0 ? 'text-green-400' : 'text-red-400'}>
+                                    {trade.final_profit >= 0 ? '+' : ''}{formatCurrency(trade.final_profit)}
+                                  </span>
+                                ) : (
+                                  <span className="text-yellow-400">Open</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Configuration Summary */}
             <div className="mt-6 p-4 bg-gray-700 rounded-lg">
               <h5 className="font-semibold mb-2 text-yellow-400">📊 Configuration Summary</h5>
