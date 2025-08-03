@@ -312,8 +312,65 @@ async def get_trading_status():
         reason=reason
     )
 
-@api_router.get("/performance")
-async def get_performance_metrics():
+@api_router.get("/fundamental-analysis/{symbol}")
+async def get_fundamental_analysis(symbol: str):
+    """Get comprehensive fundamental analysis for a currency pair"""
+    if symbol not in TRADING_PAIRS:
+        raise HTTPException(status_code=400, detail="Symbol not supported")
+    
+    await economic_engine.initialize()
+    try:
+        fundamental_analysis = await economic_engine.analyze_fundamental_data(symbol)
+        return fundamental_analysis
+    finally:
+        await economic_engine.close()
+
+@api_router.get("/economic-calendar")
+async def get_economic_calendar():
+    """Get upcoming economic events"""
+    await economic_engine.initialize()
+    try:
+        events = await economic_engine.fetch_economic_calendar_mock()
+        return {"events": events, "total_events": len(events)}
+    finally:
+        await economic_engine.close()
+
+@api_router.get("/market-news")
+async def get_market_news():
+    """Get latest market news with sentiment analysis"""
+    await economic_engine.initialize()
+    try:
+        news = await economic_engine.fetch_yahoo_finance_news()
+        return {"news": news, "total_articles": len(news)}
+    finally:
+        await economic_engine.close()
+
+@api_router.get("/central-banks")
+async def get_central_bank_data():
+    """Get central bank policy information"""
+    await economic_engine.initialize()
+    try:
+        cb_actions = await economic_engine.fetch_central_bank_data_mock()
+        return {"central_banks": cb_actions, "total_banks": len(cb_actions)}
+    finally:
+        await economic_engine.close()
+
+@api_router.get("/economic-strength/{currency}")
+async def get_economic_strength(currency: str):
+    """Get economic strength score for a specific currency"""
+    if currency not in ["USD", "EUR", "GBP", "JPY"]:
+        raise HTTPException(status_code=400, detail="Currency not supported")
+    
+    await economic_engine.initialize()
+    try:
+        strength = economic_engine.calculate_economic_strength(currency)
+        return {
+            "currency": currency,
+            "strength_score": strength,
+            "interpretation": "Strong" if strength > 0.3 else "Weak" if strength < -0.3 else "Neutral"
+        }
+    finally:
+        await economic_engine.close()
     """Get comprehensive performance metrics"""
     return advanced_engine.calculate_performance_metrics()
 
