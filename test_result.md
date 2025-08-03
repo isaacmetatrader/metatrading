@@ -176,7 +176,19 @@ frontend:
     status_history:
         - working: "NA"
           agent: "main"
-          comment: "Added real-time auto-trading metrics, probability evaluations, trade history, and header status indicator"
+          comment: "Real-time auto-trading metrics, probability evaluations, and trade history added"
+
+  - task: "Add leverage management controls"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+        - working: "NA"
+          agent: "main"
+          comment: "Comprehensive leverage management UI with manual/dynamic controls, sliders, and real-time leverage preview"
 
 metadata:
   created_by: "main_agent"
