@@ -562,14 +562,20 @@ class TradingRobotAPITester:
         return self.log_test("Leverage Settings UPDATE (Ultra High)", False, f"- {error}")
 
     def test_leverage_boundary_conditions(self):
-        """Test leverage boundary conditions and validation"""
-        # Test invalid leverage values
+        """Test leverage boundary conditions and validation including ULTRA HIGH leverage"""
+        # Test invalid leverage values including ultra high leverage
         test_cases = [
             {'manual_leverage': 0.05},  # Too low (min 0.1)
             {'manual_leverage': 100.0},  # Too high (max 50.0)
             {'max_leverage': 0.5},  # Too low (min 1.0)
             {'min_probability_for_high_leverage': 0.3},  # Too low (min 0.5)
             {'min_probability_for_high_leverage': 1.5},  # Too high (max 1.0)
+            {'min_probability_for_ultra_high_leverage': 0.85},  # Too low (min 0.9)
+            {'min_probability_for_ultra_high_leverage': 1.1},  # Too high (max 1.0)
+            {'leverage_multiplier_ultra_high_prob': 0.5},  # Too low (min 1.0)
+            {'leverage_multiplier_ultra_high_prob': 150.0},  # Too high (max 100.0)
+            {'absolute_max_leverage': 0.5},  # Too low (min 1.0)
+            {'absolute_max_leverage': 600.0},  # Too high (max 500.0)
         ]
         
         all_success = True
@@ -594,6 +600,12 @@ class TradingRobotAPITester:
                             clamped_correctly = 1.0 <= actual_value <= 100.0
                         elif key == 'min_probability_for_high_leverage':
                             clamped_correctly = 0.5 <= actual_value <= 1.0
+                        elif key == 'min_probability_for_ultra_high_leverage':
+                            clamped_correctly = 0.9 <= actual_value <= 1.0
+                        elif key == 'leverage_multiplier_ultra_high_prob':
+                            clamped_correctly = 1.0 <= actual_value <= 100.0
+                        elif key == 'absolute_max_leverage':
+                            clamped_correctly = 1.0 <= actual_value <= 500.0
                         else:
                             clamped_correctly = True
                         
@@ -601,7 +613,7 @@ class TradingRobotAPITester:
                             success = False
                             break
                 
-                test_name = f"Boundary Test {i+1} ({list(test_case.keys())[0]})"
+                test_name = f"Ultra High Boundary Test {i+1} ({list(test_case.keys())[0]})"
                 details = f"- Value: {list(test_case.values())[0]}, Success: {success}"
                 
                 if not success:
@@ -610,7 +622,7 @@ class TradingRobotAPITester:
                 self.log_test(test_name, success, details)
             else:
                 all_success = False
-                self.log_test(f"Boundary Test {i+1}", False, f"- {error}")
+                self.log_test(f"Ultra High Boundary Test {i+1}", False, f"- {error}")
         
         return all_success
 
