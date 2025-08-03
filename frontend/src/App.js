@@ -830,6 +830,50 @@ const AdvancedTradingDashboard = () => {
             <div className="flex items-center space-x-4">
               {/* Account Info and Status Indicators */}
               <div className="flex space-x-4">
+                {/* Connection Status Indicator */}
+                <div className={`px-3 py-2 rounded-lg font-semibold text-xs flex items-center space-x-2 ${
+                  connectionStrength === 'good' ? 'bg-green-600 text-white' :
+                  connectionStrength === 'weak' ? 'bg-yellow-600 text-black' :
+                  connectionStrength === 'poor' ? 'bg-orange-600 text-white' : 'bg-red-600 text-white'
+                }`}>
+                  <div className={`w-2 h-2 rounded-full ${
+                    connectionStrength === 'good' ? 'bg-green-300' :
+                    connectionStrength === 'weak' ? 'bg-yellow-300' :
+                    connectionStrength === 'poor' ? 'bg-orange-300' : 'bg-red-300'
+                  }`}></div>
+                  <span>
+                    📡 {connectionStrength === 'good' ? 'Conexión Excelente' :
+                        connectionStrength === 'weak' ? 'Señal Débil' :
+                        connectionStrength === 'poor' ? 'Señal Mala' : '⚠️ DESCONECTADO'}
+                  </span>
+                </div>
+
+                {/* Open Positions Indicator with Alert */}
+                {hasOpenPositions && (
+                  <div className={`px-3 py-2 rounded-lg font-semibold text-xs flex items-center space-x-2 ${
+                    disconnectedWithPositions ? 'bg-red-600 text-white animate-pulse' : 'bg-blue-600 text-white'
+                  }`}>
+                    <span>📊</span>
+                    <span>
+                      {positions.length} Posición{positions.length !== 1 ? 'es' : ''} Abierta{positions.length !== 1 ? 's' : ''}
+                    </span>
+                    {disconnectedWithPositions && (
+                      <span className="animate-ping">⚠️</span>
+                    )}
+                  </div>
+                )}
+
+                {/* Critical Alert Dismiss Button */}
+                {(audioAlertActive || disconnectedWithPositions) && (
+                  <button
+                    onClick={dismissAlert}
+                    className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-xs flex items-center space-x-2 animate-pulse"
+                  >
+                    <span>🔕</span>
+                    <span>SILENCIAR ALERTA</span>
+                  </button>
+                )}
+
                 {accountInfo && (
                   <div className={`px-4 py-2 rounded-lg font-semibold ${
                     accountInfo.margin_level > 200 ? 'bg-green-600 text-white' : 
