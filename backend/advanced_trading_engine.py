@@ -663,3 +663,28 @@ class AdvancedTradingEngine:
         support = low_prices.quantile(0.05)
         
         return support, resistance
+    
+    def update_positions(self):
+        """Update all open positions with current prices and P&L"""
+        for position in self.positions:
+            market_data = self.get_market_data(position['symbol'])
+            
+            if position['type'] == "BUY":
+                position['current_price'] = market_data.bid
+                position['profit'] = (position['current_price'] - position['open_price']) * position['volume'] * 100000
+            else:
+                position['current_price'] = market_data.ask
+                position['profit'] = (position['open_price'] - position['current_price']) * position['volume'] * 100000
+            
+            # Check for stop loss or take profit
+            should_close = False
+            if position['type'] == "BUY":
+                if position['current_price'] <= position['stop_loss'] or position['current_price'] >= position['take_profit']:
+                    should_close = True
+            else:
+                if position['current_price'] >= position['stop_loss'] or position['current_price'] <= position['take_profit']:
+                    should_close = True
+            
+            if should_close:
+                # Mark for closure (will be handled by the main server)
+                position['should_close'] = True
