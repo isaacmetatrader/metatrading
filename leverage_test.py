@@ -8,7 +8,7 @@ import json
 import sys
 
 def test_leverage_endpoints():
-    base_url = "https://1971245c-6298-493e-bf2d-c9e76f0f86cb.preview.emergentagent.com"
+    base_url = "https://8df78b79-8729-47c7-9f29-49e6c05547da.preview.emergentagent.com"
     api_url = f"{base_url}/api"
     trading_pairs = ["USDJPY", "EURUSD", "GBPUSD"]
     
