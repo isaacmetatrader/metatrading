@@ -600,7 +600,35 @@ const AdvancedTradingDashboard = () => {
   // Check for existing session on component mount
   useEffect(() => {
     checkExistingSession();
+    
+    // Check if PWA is already installed (standalone mode)
+    setIsStandalone(window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches);
+    
+    // Listen for PWA install prompt
+    const handleInstallPrompt = () => {
+      if (!isStandalone) {
+        setShowInstallPrompt(true);
+      }
+    };
+    
+    window.addEventListener('pwaInstallAvailable', handleInstallPrompt);
+    
+    return () => {
+      window.removeEventListener('pwaInstallAvailable', handleInstallPrompt);
+    };
   }, []);
+
+  // PWA Installation handler
+  const handleInstallPWA = () => {
+    if (window.installPWA) {
+      window.installPWA();
+      setShowInstallPrompt(false);
+    }
+  };
+
+  const dismissInstallPrompt = () => {
+    setShowInstallPrompt(false);
+  };
 
   // Initialize dashboard
   useEffect(() => {
