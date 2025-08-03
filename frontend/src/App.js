@@ -610,7 +610,11 @@ const AdvancedTradingDashboard = () => {
         fetchEnhancedData();
         fetchSystemStatus();
         fetchAutoTradingStatus();
-        // Update economic intelligence less frequently (every 30 seconds)
+        
+        // Enhanced connection monitoring
+        checkConnectionStrength();
+        
+        // Update economic intelligence and leverages less frequently (every 30 seconds)
         if (Date.now() % 30000 < 5000) {
           fetchEconomicIntelligence();
           fetchCurrentEvaluations();
