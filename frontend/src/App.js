@@ -26,6 +26,9 @@ const AdvancedTradingDashboard = () => {
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState(null);
+  const [autoTradingStatus, setAutoTradingStatus] = useState(null);
+  const [autoTradingHistory, setAutoTradingHistory] = useState([]);
+  const [currentEvaluations, setCurrentEvaluations] = useState({});
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
