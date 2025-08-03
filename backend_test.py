@@ -454,6 +454,328 @@ class TradingRobotAPITester:
             return self.log_test("Auto-Trading Stop", success, details)
         return self.log_test("Auto-Trading Stop", False, f"- {error}")
 
+    def test_leverage_settings_get(self):
+        """Test getting current leverage configuration"""
+        response, error = self.make_request('GET', 'leverage/settings')
+        if response and response.status_code == 200:
+            data = response.json()
+            required_fields = [
+                'manual_leverage', 'max_leverage', 'enable_dynamic_leverage',
+                'min_probability_for_high_leverage', 'leverage_multiplier_high_prob',
+                'leverage_multiplier_very_high_prob'
+            ]
+            success = all(field in data for field in required_fields)
+            
+            if success:
+                manual_lev = data.get('manual_leverage', 0)
+                max_lev = data.get('max_leverage', 0)
+                dynamic_enabled = data.get('enable_dynamic_leverage', False)
+                min_prob = data.get('min_probability_for_high_leverage', 0)
+                
+                details = f"- Manual: {manual_lev}x, Max: {max_lev}x, Dynamic: {dynamic_enabled}, Min Prob: {min_prob:.2f}"
+                
+                # Validate ranges
+                if not (0.1 <= manual_lev <= 50.0):
+                    success = False
+                    details += " [Invalid manual_leverage range]"
+                elif not (1.0 <= max_lev <= 100.0):
+                    success = False
+                    details += " [Invalid max_leverage range]"
+                elif not (0.5 <= min_prob <= 1.0):
+                    success = False
+                    details += " [Invalid min_probability range]"
+            else:
+                details = f"- Missing required fields: {[f for f in required_fields if f not in data]}"
+            
+            return self.log_test("Leverage Settings GET", success, details)
+        return self.log_test("Leverage Settings GET", False, f"- {error}")
+
+    def test_leverage_settings_update(self):
+        """Test updating leverage configuration"""
+        # First get current settings
+        response, error = self.make_request('GET', 'leverage/settings')
+        if not response or response.status_code != 200:
+            return self.log_test("Leverage Settings UPDATE", False, "- Cannot get current settings")
+        
+        original_settings = response.json()
+        
+        # Test updating manual leverage
+        test_settings = {
+            'manual_leverage': 2.5,
+            'enable_dynamic_leverage': True,
+            'min_probability_for_high_leverage': 0.75
+        }
+        
+        response, error = self.make_request('POST', 'leverage/settings', data=test_settings)
+        if response and response.status_code == 200:
+            data = response.json()
+            success = data.get('success', False)
+            
+            if success:
+                settings = data.get('settings', {})
+                updated_manual = settings.get('manual_leverage', 0)
+                updated_dynamic = settings.get('enable_dynamic_leverage', False)
+                updated_min_prob = settings.get('min_probability_for_high_leverage', 0)
+                
+                # Verify the updates were applied
+                if (updated_manual == 2.5 and 
+                    updated_dynamic == True and 
+                    updated_min_prob == 0.75):
+                    details = f"- Updated successfully: Manual={updated_manual}x, Dynamic={updated_dynamic}, MinProb={updated_min_prob}"
+                else:
+                    success = False
+                    details = f"- Settings not updated correctly: Manual={updated_manual}, Dynamic={updated_dynamic}, MinProb={updated_min_prob}"
+            else:
+                details = f"- Update failed: {data.get('message', 'Unknown error')}"
+            
+            # Restore original settings
+            restore_response, _ = self.make_request('POST', 'leverage/settings', data=original_settings)
+            if restore_response and restore_response.status_code == 200:
+                restore_data = restore_response.json()
+                if not restore_data.get('success', False):
+                    details += " [WARNING: Failed to restore original settings]"
+            
+            return self.log_test("Leverage Settings UPDATE", success, details)
+        return self.log_test("Leverage Settings UPDATE", False, f"- {error}")
+
+    def test_leverage_boundary_conditions(self):
+        """Test leverage boundary conditions and validation"""
+        # Test invalid leverage values
+        test_cases = [
+            {'manual_leverage': 0.05},  # Too low (min 0.1)
+            {'manual_leverage': 100.0},  # Too high (max 50.0)
+            {'max_leverage': 0.5},  # Too low (min 1.0)
+            {'min_probability_for_high_leverage': 0.3},  # Too low (min 0.5)
+            {'min_probability_for_high_leverage': 1.5},  # Too high (max 1.0)
+        ]
+        
+        all_success = True
+        for i, test_case in enumerate(test_cases):
+            response, error = self.make_request('POST', 'leverage/settings', data=test_case)
+            if response and response.status_code == 200:
+                data = response.json()
+                success = data.get('success', False)
+                
+                # For boundary tests, we expect the system to either:
+                # 1. Reject the invalid values (success=False), or
+                # 2. Clamp them to valid ranges (success=True with clamped values)
+                
+                if success:
+                    settings = data.get('settings', {})
+                    # Check if values were clamped to valid ranges
+                    for key, value in test_case.items():
+                        actual_value = settings.get(key, value)
+                        if key == 'manual_leverage':
+                            clamped_correctly = 0.1 <= actual_value <= 50.0
+                        elif key == 'max_leverage':
+                            clamped_correctly = 1.0 <= actual_value <= 100.0
+                        elif key == 'min_probability_for_high_leverage':
+                            clamped_correctly = 0.5 <= actual_value <= 1.0
+                        else:
+                            clamped_correctly = True
+                        
+                        if not clamped_correctly:
+                            success = False
+                            break
+                
+                test_name = f"Boundary Test {i+1} ({list(test_case.keys())[0]})"
+                details = f"- Value: {list(test_case.values())[0]}, Success: {success}"
+                
+                if not success:
+                    all_success = False
+                
+                self.log_test(test_name, success, details)
+            else:
+                all_success = False
+                self.log_test(f"Boundary Test {i+1}", False, f"- {error}")
+        
+        return all_success
+
+    def test_current_leverage_for_symbols(self):
+        """Test getting current leverage for all trading pairs"""
+        all_success = True
+        
+        for symbol in self.trading_pairs:
+            response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if response and response.status_code == 200:
+                data = response.json()
+                
+                # Check if there's an error (might happen if auto-trading engine is not active)
+                if 'error' in data:
+                    # This is acceptable if the auto-trading engine is not running
+                    success = True
+                    details = f"- {symbol}: Error (expected if auto-trading inactive): {data['error'][:50]}..."
+                else:
+                    required_fields = [
+                        'symbol', 'current_probability', 'recommended_leverage',
+                        'leverage_type', 'probability_tier', 'base_leverage', 'max_leverage'
+                    ]
+                    success = all(field in data for field in required_fields)
+                    
+                    if success:
+                        prob = data.get('current_probability', 0)
+                        leverage = data.get('recommended_leverage', 0)
+                        tier = data.get('probability_tier', '')
+                        lev_type = data.get('leverage_type', '')
+                        
+                        details = f"- {symbol}: Prob={prob:.3f}, Leverage={leverage:.1f}x, Tier={tier}, Type={lev_type}"
+                        
+                        # Validate probability range
+                        if not (0 <= prob <= 1):
+                            success = False
+                            details += " [Invalid probability]"
+                            all_success = False
+                        # Validate leverage range
+                        elif not (0.1 <= leverage <= 50.0):
+                            success = False
+                            details += " [Invalid leverage]"
+                            all_success = False
+                        # Validate tier values
+                        elif tier not in ['NORMAL', 'HIGH', 'VERY_HIGH']:
+                            success = False
+                            details += " [Invalid tier]"
+                            all_success = False
+                        # Validate leverage type
+                        elif lev_type not in ['MANUAL', 'DYNAMIC']:
+                            success = False
+                            details += " [Invalid leverage type]"
+                            all_success = False
+                    else:
+                        details = f"- Missing required fields"
+                        all_success = False
+            else:
+                success = False
+                details = f"- {error}"
+                all_success = False
+            
+            self.log_test(f"Current Leverage ({symbol})", success, details)
+        
+        return all_success
+
+    def test_leverage_calculation_tiers(self):
+        """Test leverage calculation based on probability tiers"""
+        # First, get current leverage settings to understand the configuration
+        response, error = self.make_request('GET', 'leverage/settings')
+        if not response or response.status_code != 200:
+            return self.log_test("Leverage Tier Calculation", False, "- Cannot get leverage settings")
+        
+        settings = response.json()
+        min_prob_high = settings.get('min_probability_for_high_leverage', 0.7)
+        
+        # Test each symbol and analyze tier calculation logic
+        tier_results = {'NORMAL': 0, 'HIGH': 0, 'VERY_HIGH': 0}
+        all_success = True
+        
+        for symbol in self.trading_pairs:
+            response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if response and response.status_code == 200:
+                data = response.json()
+                
+                if 'error' not in data:
+                    prob = data.get('current_probability', 0)
+                    tier = data.get('probability_tier', '')
+                    
+                    # Validate tier calculation logic
+                    expected_tier = (
+                        'VERY_HIGH' if prob >= 0.90 else
+                        'HIGH' if prob >= min_prob_high else
+                        'NORMAL'
+                    )
+                    
+                    if tier == expected_tier:
+                        tier_results[tier] += 1
+                        success = True
+                        details = f"- {symbol}: Prob={prob:.3f} → {tier} (correct)"
+                    else:
+                        success = False
+                        details = f"- {symbol}: Prob={prob:.3f} → {tier} (expected {expected_tier})"
+                        all_success = False
+                    
+                    self.log_test(f"Tier Calculation ({symbol})", success, details)
+        
+        # Summary of tier distribution
+        total_symbols = sum(tier_results.values())
+        if total_symbols > 0:
+            tier_summary = f"- Tier distribution: NORMAL={tier_results['NORMAL']}, HIGH={tier_results['HIGH']}, VERY_HIGH={tier_results['VERY_HIGH']}"
+            print(f"📊 {tier_summary}")
+        
+        return all_success
+
+    def test_leverage_integration_workflow(self):
+        """Test complete leverage management workflow"""
+        print("\n⚖️ Testing Leverage Management Integration Workflow...")
+        
+        # Step 1: Get initial settings
+        initial_response, error = self.make_request('GET', 'leverage/settings')
+        if not initial_response or initial_response.status_code != 200:
+            return self.log_test("Leverage Integration", False, "- Cannot get initial settings")
+        
+        initial_settings = initial_response.json()
+        
+        # Step 2: Update to known configuration for testing
+        test_config = {
+            'manual_leverage': 3.0,
+            'enable_dynamic_leverage': True,
+            'min_probability_for_high_leverage': 0.8,
+            'leverage_multiplier_high_prob': 1.5,
+            'leverage_multiplier_very_high_prob': 2.0
+        }
+        
+        update_response, error = self.make_request('POST', 'leverage/settings', data=test_config)
+        if not update_response or update_response.status_code != 200:
+            return self.log_test("Leverage Integration", False, "- Cannot update settings")
+        
+        update_data = update_response.json()
+        if not update_data.get('success', False):
+            return self.log_test("Leverage Integration", False, "- Settings update failed")
+        
+        # Step 3: Verify settings were applied
+        verify_response, error = self.make_request('GET', 'leverage/settings')
+        if not verify_response or verify_response.status_code != 200:
+            return self.log_test("Leverage Integration", False, "- Cannot verify updated settings")
+        
+        verified_settings = verify_response.json()
+        settings_correct = (
+            verified_settings.get('manual_leverage') == 3.0 and
+            verified_settings.get('enable_dynamic_leverage') == True and
+            verified_settings.get('min_probability_for_high_leverage') == 0.8
+        )
+        
+        if not settings_correct:
+            return self.log_test("Leverage Integration", False, "- Settings not applied correctly")
+        
+        # Step 4: Test current leverage calculation for all symbols
+        leverage_results = []
+        for symbol in self.trading_pairs:
+            current_response, error = self.make_request('GET', f'leverage/current/{symbol}')
+            if current_response and current_response.status_code == 200:
+                data = current_response.json()
+                if 'error' not in data:
+                    leverage_results.append({
+                        'symbol': symbol,
+                        'probability': data.get('current_probability', 0),
+                        'leverage': data.get('recommended_leverage', 0),
+                        'tier': data.get('probability_tier', ''),
+                        'type': data.get('leverage_type', '')
+                    })
+        
+        # Step 5: Restore original settings
+        restore_response, error = self.make_request('POST', 'leverage/settings', data=initial_settings)
+        restore_success = (restore_response and 
+                          restore_response.status_code == 200 and 
+                          restore_response.json().get('success', False))
+        
+        # Evaluate integration success
+        integration_success = (
+            settings_correct and
+            len(leverage_results) > 0 and
+            restore_success
+        )
+        
+        details = f"- Settings: ✓, Leverage calcs: {len(leverage_results)}/{len(self.trading_pairs)}, Restore: {restore_success}"
+        
+        return self.log_test("Leverage Integration", integration_success, details)
+
     def test_auto_trading_integration(self):
         """Test complete auto-trading workflow integration"""
         print("\n🤖 Testing Auto-Trading Integration Workflow...")
