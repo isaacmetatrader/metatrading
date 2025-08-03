@@ -572,7 +572,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 "type": "positions_update",
                 "positions": [p.dict() for p in trading_engine.positions],
                 "risk_metrics": trading_engine.get_risk_metrics().dict()
-            }), websocket)
+            }, cls=DateTimeEncoder), websocket)
             
             await asyncio.sleep(5)  # Update every 5 seconds
             
