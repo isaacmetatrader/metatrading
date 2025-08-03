@@ -79,6 +79,47 @@ const AdvancedTradingDashboard = () => {
     }
   }, []);
 
+  // Fetch robot configuration
+  const fetchRobotConfig = useCallback(async () => {
+    try {
+      const [configResponse, presetsResponse] = await Promise.all([
+        axios.get(`${API}/config`),
+        axios.get(`${API}/config/presets`)
+      ]);
+      
+      setRobotConfig(configResponse.data);
+      setConfigPresets(presetsResponse.data);
+    } catch (error) {
+      console.error('Error fetching robot config:', error);
+    }
+  }, []);
+
+  // Update robot configuration
+  const updateRobotConfig = async (configUpdates) => {
+    try {
+      const response = await axios.post(`${API}/config`, configUpdates);
+      if (response.data.success) {
+        setRobotConfig(response.data);
+        console.log('Configuration updated:', response.data.message);
+      }
+    } catch (error) {
+      console.error('Error updating configuration:', error);
+    }
+  };
+
+  // Apply configuration preset
+  const applyConfigPreset = async (presetName) => {
+    try {
+      const response = await axios.post(`${API}/config/preset/${presetName}`);
+      if (response.data.success) {
+        setRobotConfig(response.data);
+        console.log('Preset applied:', response.data.message);
+      }
+    } catch (error) {
+      console.error('Error applying preset:', error);
+    }
+  };
+
   // Fetch economic intelligence data
   const fetchEconomicIntelligence = useCallback(async () => {
     try {
