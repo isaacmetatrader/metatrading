@@ -41,6 +41,14 @@ const AdvancedTradingDashboard = () => {
     'Demo', 'MetaQuotes-Demo', 'Exness-Demo', 'XM-Demo', 'FXTM-Demo', 
     'IC Markets-Demo', 'Pepperstone-Demo', 'OANDA-Demo', 'Live-Server-1', 'Custom'
   ]);
+  
+  // Connection monitoring and audio alerts
+  const [connectionStrength, setConnectionStrength] = useState('good'); // 'good', 'weak', 'poor', 'disconnected'
+  const [audioAlertActive, setAudioAlertActive] = useState(false);
+  const [lastConnectionCheck, setLastConnectionCheck] = useState(null);
+  const [hasOpenPositions, setHasOpenPositions] = useState(false);
+  const [disconnectedWithPositions, setDisconnectedWithPositions] = useState(false);
+  const [audioContext, setAudioContext] = useState(null);
 
   // Extended Trading Pairs including Major Forex and Commodities
   const TRADING_PAIRS = [
