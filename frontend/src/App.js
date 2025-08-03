@@ -282,7 +282,8 @@ const AdvancedTradingDashboard = () => {
     setAccountInfo({});
     setPositions([]);
     setSignals([]);
-    setEconomicData({});
+    setEconomicNews([]);
+    setEconomicCalendar([]);
     setRobotConfig(null);
     setAutoTradingStatus(null);
     setLeverageSettings(null);
