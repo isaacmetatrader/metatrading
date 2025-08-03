@@ -5,27 +5,31 @@ import axios from 'axios';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-// Trading Dashboard Component
-const TradingDashboard = () => {
+// Advanced Trading Dashboard Component
+const AdvancedTradingDashboard = () => {
   const [accountInfo, setAccountInfo] = useState(null);
   const [marketData, setMarketData] = useState({});
   const [indicators, setIndicators] = useState({});
+  const [marketConditions, setMarketConditions] = useState({});
   const [signals, setSignals] = useState({});
   const [positions, setPositions] = useState([]);
   const [riskMetrics, setRiskMetrics] = useState(null);
+  const [performance, setPerformance] = useState(null);
+  const [tradingStatus, setTradingStatus] = useState(null);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdate, setLastUpdate] = useState(null);
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
-  // Fetch all market data for all pairs
-  const fetchMarketData = useCallback(async () => {
+  // Fetch all enhanced data
+  const fetchEnhancedData = useCallback(async () => {
     try {
       const promises = TRADING_PAIRS.map(async (symbol) => {
-        const [marketResponse, indicatorResponse, signalResponse] = await Promise.all([
+        const [marketResponse, indicatorResponse, conditionsResponse, signalResponse] = await Promise.all([
           axios.get(`${API}/market/${symbol}`),
           axios.get(`${API}/indicators/${symbol}`),
+          axios.get(`${API}/market-conditions/${symbol}`),
           axios.get(`${API}/signal/${symbol}`)
         ]);
         
@@ -33,6 +37,7 @@ const TradingDashboard = () => {
           symbol,
           market: marketResponse.data,
           indicator: indicatorResponse.data,
+          conditions: conditionsResponse.data,
           signal: signalResponse.data
         };
       });
@@ -41,58 +46,65 @@ const TradingDashboard = () => {
       
       const newMarketData = {};
       const newIndicators = {};
+      const newConditions = {};
       const newSignals = {};
       
-      results.forEach(({ symbol, market, indicator, signal }) => {
+      results.forEach(({ symbol, market, indicator, conditions, signal }) => {
         newMarketData[symbol] = market;
         newIndicators[symbol] = indicator;
+        newConditions[symbol] = conditions;
         newSignals[symbol] = signal;
       });
       
       setMarketData(newMarketData);
       setIndicators(newIndicators);
+      setMarketConditions(newConditions);
       setSignals(newSignals);
       setLastUpdate(new Date());
       
     } catch (error) {
-      console.error('Error fetching market data:', error);
+      console.error('Error fetching enhanced data:', error);
     }
   }, []);
 
-  // Fetch positions and risk metrics
-  const fetchPositionsAndRisk = useCallback(async () => {
+  // Fetch system status and metrics
+  const fetchSystemStatus = useCallback(async () => {
     try {
-      const [positionsResponse, riskResponse] = await Promise.all([
+      const [positionsResponse, riskResponse, performanceResponse, statusResponse] = await Promise.all([
         axios.get(`${API}/positions`),
-        axios.get(`${API}/risk`)
+        axios.get(`${API}/risk`),
+        axios.get(`${API}/performance`),
+        axios.get(`${API}/trading-status`)
       ]);
       
       setPositions(positionsResponse.data);
       setRiskMetrics(riskResponse.data);
+      setPerformance(performanceResponse.data);
+      setTradingStatus(statusResponse.data);
     } catch (error) {
-      console.error('Error fetching positions/risk:', error);
+      console.error('Error fetching system status:', error);
     }
   }, []);
 
-  // Connect to MT5
-  const connectMT5 = async () => {
+  // Connect to advanced MT5 system
+  const connectAdvancedMT5 = async () => {
     try {
       setIsLoading(true);
       const response = await axios.post(`${API}/connect`);
       setIsConnected(response.data.connected);
       if (response.data.connected) {
         await fetchAccountInfo();
-        await fetchMarketData();
-        await fetchPositionsAndRisk();
+        await fetchEnhancedData();
+        await fetchSystemStatus();
       }
     } catch (error) {
-      console.error('Error connecting to MT5:', error);
+      console.error('Error connecting to Advanced MT5:', error);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Fetch account information
+  // Fetch enhanced account information
   const fetchAccountInfo = async () => {
     try {
       const response = await axios.get(`${API}/account`);
@@ -102,31 +114,34 @@ const TradingDashboard = () => {
     }
   };
 
-  // Execute manual trade
-  const executeTrade = async (symbol) => {
+  // Execute enhanced trade
+  const executeAdvancedTrade = async (symbol) => {
     try {
-      const response = await axios.post(`${API}/trade/${symbol}`);
+      const response = await axios.post(`${API}/trade/${symbol}?force=true`);
       if (response.data.success) {
-        console.log('Trade executed successfully');
+        console.log('Advanced trade executed successfully:', response.data.signal_analysis);
         await fetchAccountInfo();
-        await fetchPositionsAndRisk();
+        await fetchSystemStatus();
       } else {
-        alert(response.data.message);
+        alert(`Trade blocked: ${response.data.message}`);
+        if (response.data.signal_details) {
+          console.log('Signal details:', response.data.signal_details);
+        }
       }
     } catch (error) {
-      console.error('Error executing trade:', error);
+      console.error('Error executing advanced trade:', error);
       alert('Error executing trade. Check console for details.');
     }
   };
 
-  // Close position
-  const closePosition = async (positionId) => {
+  // Close enhanced position
+  const closeEnhancedPosition = async (positionId) => {
     try {
       const response = await axios.post(`${API}/close/${positionId}`);
       if (response.data.success) {
-        console.log('Position closed successfully');
+        console.log('Position closed successfully. Final profit:', response.data.final_profit);
         await fetchAccountInfo();
-        await fetchPositionsAndRisk();
+        await fetchSystemStatus();
       }
     } catch (error) {
       console.error('Error closing position:', error);
@@ -135,21 +150,22 @@ const TradingDashboard = () => {
 
   // Initialize dashboard
   useEffect(() => {
-    connectMT5();
+    connectAdvancedMT5();
   }, []);
 
   // Set up periodic updates
   useEffect(() => {
     if (isConnected) {
       const interval = setInterval(() => {
-        fetchMarketData();
-        fetchPositionsAndRisk();
+        fetchEnhancedData();
+        fetchSystemStatus();
       }, 5000); // Update every 5 seconds
       
       return () => clearInterval(interval);
     }
-  }, [isConnected, fetchMarketData, fetchPositionsAndRisk]);
+  }, [isConnected, fetchEnhancedData, fetchSystemStatus]);
 
+  // Utility functions
   const formatCurrency = (value) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -169,10 +185,29 @@ const TradingDashboard = () => {
     }
   };
 
-  const getRSIColor = (rsi) => {
-    if (rsi < 30) return 'text-green-400';
-    if (rsi > 70) return 'text-red-400';
-    return 'text-yellow-400';
+  const getConditionColor = (condition) => {
+    switch(condition) {
+      case 'EXCELLENT': return 'text-green-400';
+      case 'GOOD': return 'text-blue-400';
+      case 'MODERATE': return 'text-yellow-400';
+      case 'POOR': return 'text-red-400';
+      default: return 'text-gray-400';
+    }
+  };
+
+  const getTrendColor = (trend) => {
+    switch(trend) {
+      case 'BULLISH': return 'text-green-400';
+      case 'BEARISH': return 'text-red-400';
+      case 'SIDEWAYS': return 'text-yellow-400';
+      default: return 'text-gray-400';
+    }
+  };
+
+  const getRiskColor = (score) => {
+    if (score <= 3) return 'text-green-400';
+    if (score <= 6) return 'text-yellow-400';
+    return 'text-red-400';
   };
 
   if (isLoading) {
@@ -180,7 +215,8 @@ const TradingDashboard = () => {
       <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
         <div className="text-center">
           <div className="loading-spinner mx-auto mb-4"></div>
-          <p className="text-xl">Initializing Trading Robot...</p>
+          <p className="text-xl">Initializing Advanced Trading Robot v2.0...</p>
+          <p className="text-sm text-gray-400 mt-2">Loading EMA filters, ATR analysis, and market conditions...</p>
         </div>
       </div>
     );
@@ -190,15 +226,26 @@ const TradingDashboard = () => {
     <div className="min-h-screen bg-gray-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
         
-        {/* Header */}
+        {/* Enhanced Header */}
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-center mb-4">
-            🤖 Intraday Trading Robot
+          <h1 className="text-4xl font-bold text-center mb-2">
+            🚀 Advanced Intraday Trading Robot v2.0
           </h1>
-          <div className="flex justify-center items-center space-x-4">
+          <p className="text-center text-gray-400 mb-4">
+            EMA Trend Filter • ATR Volatility • ROC Momentum • Volume Confirmation • Dynamic Risk Management
+          </p>
+          <div className="flex justify-center items-center space-x-4 flex-wrap">
             <div className={`px-4 py-2 rounded-lg ${isConnected ? 'bg-green-600' : 'bg-red-600'}`}>
-              {isConnected ? '🟢 Connected to MT5' : '🔴 Disconnected'}
+              {isConnected ? '🟢 Advanced Engine Connected' : '🔴 Disconnected'}
             </div>
+            {tradingStatus && (
+              <div className={`px-4 py-2 rounded-lg ${
+                tradingStatus.system_status === 'ACTIVE' ? 'bg-green-600' : 
+                tradingStatus.system_status === 'PAUSED' ? 'bg-yellow-600' : 'bg-red-600'
+              }`}>
+                {tradingStatus.system_status} {tradingStatus.system_status !== 'ACTIVE' && `(${tradingStatus.reason})`}
+              </div>
+            )}
             {lastUpdate && (
               <div className="px-4 py-2 rounded-lg bg-blue-600">
                 📡 Last Update: {lastUpdate.toLocaleTimeString()}
@@ -207,13 +254,16 @@ const TradingDashboard = () => {
           </div>
         </div>
 
-        {/* Account Overview */}
+        {/* Enhanced Account Overview */}
         {accountInfo && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <div className="bg-gray-800 p-6 rounded-lg">
               <h3 className="text-lg font-semibold mb-2">Balance</h3>
               <p className="text-2xl font-bold text-green-400">
                 {formatCurrency(accountInfo.balance)}
+              </p>
+              <p className="text-sm text-gray-400">
+                Total Return: {formatPercentage(accountInfo.total_return_percentage)}
               </p>
             </div>
             <div className="bg-gray-800 p-6 rounded-lg">
@@ -221,37 +271,40 @@ const TradingDashboard = () => {
               <p className="text-2xl font-bold text-blue-400">
                 {formatCurrency(accountInfo.equity)}
               </p>
-            </div>
-            <div className="bg-gray-800 p-6 rounded-lg">
-              <h3 className="text-lg font-semibold mb-2">Profit</h3>
-              <p className={`text-2xl font-bold ${accountInfo.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                {formatCurrency(accountInfo.profit)}
+              <p className="text-sm text-gray-400">
+                Free Margin: {formatCurrency(accountInfo.free_margin)}
               </p>
             </div>
             <div className="bg-gray-800 p-6 rounded-lg">
-              <h3 className="text-lg font-semibold mb-2">Free Margin</h3>
-              <p className="text-2xl font-bold text-yellow-400">
-                {formatCurrency(accountInfo.free_margin)}
+              <h3 className="text-lg font-semibold mb-2">Current Profit</h3>
+              <p className={`text-2xl font-bold ${accountInfo.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                {formatCurrency(accountInfo.profit)}
+              </p>
+              <p className="text-sm text-gray-400">
+                Margin Level: {accountInfo.margin_level.toFixed(1)}%
+              </p>
+            </div>
+            <div className="bg-gray-800 p-6 rounded-lg">
+              <h3 className="text-lg font-semibold mb-2">Drawdown</h3>
+              <p className={`text-2xl font-bold ${accountInfo.current_drawdown < 5 ? 'text-green-400' : 'text-yellow-400'}`}>
+                {accountInfo.current_drawdown.toFixed(2)}%
+              </p>
+              <p className="text-sm text-gray-400">
+                Max DD: {accountInfo.max_drawdown_reached.toFixed(2)}%
               </p>
             </div>
           </div>
         )}
 
-        {/* Risk Management */}
+        {/* Advanced Risk Management Panel */}
         {riskMetrics && (
           <div className="bg-gray-800 p-6 rounded-lg mb-8">
-            <h3 className="text-xl font-semibold mb-4">Risk Management</h3>
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <h3 className="text-xl font-semibold mb-4">🛡️ Advanced Risk Management</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
               <div>
                 <p className="text-sm text-gray-400">Daily P&L</p>
                 <p className={`text-lg font-bold ${riskMetrics.daily_pnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                   {formatCurrency(riskMetrics.daily_pnl)}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-gray-400">Daily P&L %</p>
-                <p className={`text-lg font-bold ${riskMetrics.daily_pnl_percentage >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-                  {formatPercentage(riskMetrics.daily_pnl_percentage)}
                 </p>
               </div>
               <div>
@@ -261,39 +314,99 @@ const TradingDashboard = () => {
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-400">Risk per Trade</p>
-                <p className="text-lg font-bold text-yellow-400">
-                  {riskMetrics.risk_per_trade.toFixed(1)}%
+                <p className="text-sm text-gray-400">Risk Score</p>
+                <p className={`text-lg font-bold ${getRiskColor(riskMetrics.overall_risk_score)}`}>
+                  {riskMetrics.overall_risk_score}/10
                 </p>
               </div>
               <div>
-                <p className="text-sm text-gray-400">Trading Status</p>
-                <p className={`text-lg font-bold ${riskMetrics.can_trade ? 'text-green-400' : 'text-red-400'}`}>
-                  {riskMetrics.can_trade ? '✅ Can Trade' : '❌ Blocked'}
+                <p className="text-sm text-gray-400">Session</p>
+                <p className={`text-lg font-bold ${riskMetrics.trading_session_active ? 'text-green-400' : 'text-red-400'}`}>
+                  {riskMetrics.trading_session_active ? '✅ Active' : '❌ Closed'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">News Filter</p>
+                <p className={`text-lg font-bold ${riskMetrics.news_restriction_active ? 'text-red-400' : 'text-green-400'}`}>
+                  {riskMetrics.news_restriction_active ? '🚫 Paused' : '✅ Clear'}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Volatility</p>
+                <p className="text-lg font-bold text-yellow-400">
+                  {riskMetrics.volatility_condition}
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* Market Overview */}
+        {/* Performance Metrics */}
+        {performance && performance.total_trades > 0 && (
+          <div className="bg-gray-800 p-6 rounded-lg mb-8">
+            <h3 className="text-xl font-semibold mb-4">📊 Performance Analytics</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div>
+                <p className="text-sm text-gray-400">Win Rate</p>
+                <p className={`text-lg font-bold ${performance.win_rate > 0.5 ? 'text-green-400' : 'text-red-400'}`}>
+                  {(performance.win_rate * 100).toFixed(1)}%
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Profit Factor</p>
+                <p className={`text-lg font-bold ${performance.profit_factor > 1 ? 'text-green-400' : 'text-red-400'}`}>
+                  {performance.profit_factor.toFixed(2)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Sharpe Ratio</p>
+                <p className={`text-lg font-bold ${performance.sharpe_ratio > 1 ? 'text-green-400' : 'text-yellow-400'}`}>
+                  {performance.sharpe_ratio.toFixed(2)}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Total Trades</p>
+                <p className="text-lg font-bold text-blue-400">
+                  {performance.total_trades}
+                </p>
+              </div>
+              <div>
+                <p className="text-sm text-gray-400">Avg Win/Loss</p>
+                <p className="text-lg font-bold text-yellow-400">
+                  {formatCurrency(performance.average_win)} / {formatCurrency(performance.average_loss)}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Enhanced Market Overview */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {TRADING_PAIRS.map(symbol => {
             const market = marketData[symbol];
             const indicator = indicators[symbol];
+            const conditions = marketConditions[symbol];
             const signal = signals[symbol];
             
             return (
               <div key={symbol} className="bg-gray-800 p-6 rounded-lg trading-card">
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-xl font-semibold">{symbol}</h3>
-                  {signal && (
-                    <div className={`px-3 py-1 rounded-full text-sm font-bold ${getSignalColor(signal.signal)}`}>
-                      {signal.signal} ({(signal.strength * 100).toFixed(0)}%)
-                    </div>
-                  )}
+                  <div className="flex space-x-2">
+                    {signal && (
+                      <div className={`px-3 py-1 rounded-full text-sm font-bold ${getSignalColor(signal.signal)}`}>
+                        {signal.signal} ({(signal.confidence * 100).toFixed(0)}%)
+                      </div>
+                    )}
+                    {conditions && (
+                      <div className={`px-3 py-1 rounded-full text-xs font-bold bg-gray-700 ${getConditionColor(conditions.overall_condition)}`}>
+                        {conditions.overall_condition}
+                      </div>
+                    )}
+                  </div>
                 </div>
                 
+                {/* Market Data */}
                 {market && (
                   <div className="space-y-2 mb-4">
                     <div className="flex justify-between">
@@ -305,55 +418,118 @@ const TradingDashboard = () => {
                       <span className="font-mono text-red-400">{market.ask.toFixed(symbol === 'USDJPY' ? 2 : 4)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-gray-400">Spread:</span>
-                      <span className="font-mono text-yellow-400">{(market.spread * 10000).toFixed(1)} pips</span>
+                      <span className="text-gray-400">24h Change:</span>
+                      <span className={`font-mono ${market.price_change_percentage >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {formatPercentage(market.price_change_percentage)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">Volatility:</span>
+                      <span className={`font-mono ${
+                        market.volatility_rank === 'LOW' ? 'text-blue-400' :
+                        market.volatility_rank === 'HIGH' ? 'text-red-400' : 'text-green-400'
+                      }`}>
+                        {market.volatility_rank}
+                      </span>
                     </div>
                   </div>
                 )}
                 
+                {/* Advanced Technical Indicators */}
                 {indicator && (
                   <div className="space-y-2 mb-4">
-                    <div className="flex justify-between">
+                    <div className="text-sm font-semibold text-gray-300 mb-2">📈 Technical Analysis</div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Trend (EMA):</span>
+                      <span className={`font-mono ${getTrendColor(indicator.trend_direction)}`}>
+                        {indicator.trend_direction} ({(indicator.trend_strength * 100).toFixed(0)}%)
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
                       <span className="text-gray-400">RSI:</span>
-                      <span className={`font-mono ${getRSIColor(indicator.rsi)}`}>
+                      <span className={`font-mono ${
+                        indicator.rsi < 40 ? 'text-green-400' : 
+                        indicator.rsi > 60 ? 'text-red-400' : 'text-yellow-400'
+                      }`}>
                         {indicator.rsi.toFixed(1)}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">MACD:</span>
-                      <span className={`font-mono ${indicator.macd_histogram > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                        {indicator.macd_histogram.toFixed(4)}
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">ATR:</span>
+                      <span className={`font-mono ${
+                        indicator.volatility_regime === 'LOW' ? 'text-blue-400' :
+                        indicator.volatility_regime === 'HIGH' ? 'text-red-400' : 'text-green-400'
+                      }`}>
+                        {indicator.atr.toFixed(4)} ({indicator.volatility_regime})
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-gray-400">Chaikin:</span>
-                      <span className={`font-mono ${indicator.chaikin_oscillator > 0 ? 'text-green-400' : 'text-red-400'}`}>
-                        {indicator.chaikin_oscillator.toFixed(4)}
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">ROC Momentum:</span>
+                      <span className={`font-mono ${indicator.momentum_score > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {indicator.momentum_score.toFixed(2)}
                       </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Volume:</span>
+                      <span className={`font-mono ${indicator.volume_confirmation ? 'text-green-400' : 'text-gray-400'}`}>
+                        {indicator.volume_confirmation ? '✅ Confirmed' : '⚠️ Low'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Market Conditions Summary */}
+                {conditions && (
+                  <div className="bg-gray-700 p-3 rounded mb-4">
+                    <div className="text-xs space-y-1">
+                      <div className="flex justify-between">
+                        <span>Trend Filter:</span>
+                        <span className={conditions.is_trending ? 'text-green-400' : 'text-red-400'}>
+                          {conditions.is_trending ? '✅' : '❌'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Volatility OK:</span>
+                        <span className={conditions.volatility_suitable ? 'text-green-400' : 'text-red-400'}>
+                          {conditions.volatility_suitable ? '✅' : '❌'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Trading Hours:</span>
+                        <span className={conditions.time_window_open ? 'text-green-400' : 'text-red-400'}>
+                          {conditions.time_window_open ? '✅' : '❌'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>News Clear:</span>
+                        <span className={!conditions.news_restriction ? 'text-green-400' : 'text-red-400'}>
+                          {!conditions.news_restriction ? '✅' : '❌'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 )}
                 
                 <button
-                  onClick={() => executeTrade(symbol)}
-                  disabled={!riskMetrics?.can_trade}
-                  className={`w-full py-2 px-4 rounded-lg font-semibold transition-all ${
-                    riskMetrics?.can_trade 
+                  onClick={() => executeAdvancedTrade(symbol)}
+                  disabled={tradingStatus && !tradingStatus.trading_allowed}
+                  className={`w-full py-3 px-4 rounded-lg font-semibold transition-all ${
+                    tradingStatus && tradingStatus.trading_allowed
                       ? 'bg-blue-600 hover:bg-blue-700 text-white hover:transform hover:scale-105' 
                       : 'bg-gray-600 text-gray-400 cursor-not-allowed'
                   }`}
                 >
-                  Execute Trade
+                  Execute Advanced Trade
                 </button>
               </div>
             );
           })}
         </div>
 
-        {/* Open Positions */}
+        {/* Enhanced Open Positions */}
         {positions.length > 0 && (
           <div className="bg-gray-800 p-6 rounded-lg mb-8">
-            <h3 className="text-xl font-semibold mb-4">Open Positions</h3>
+            <h3 className="text-xl font-semibold mb-4">📋 Open Positions (Enhanced)</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -361,10 +537,12 @@ const TradingDashboard = () => {
                     <th className="text-left py-2">Symbol</th>
                     <th className="text-left py-2">Type</th>
                     <th className="text-left py-2">Volume</th>
-                    <th className="text-left py-2">Open Price</th>
-                    <th className="text-left py-2">Current Price</th>
-                    <th className="text-left py-2">Profit</th>
-                    <th className="text-left py-2">SL/TP</th>
+                    <th className="text-left py-2">Entry</th>
+                    <th className="text-left py-2">Current</th>
+                    <th className="text-left py-2">P&L</th>
+                    <th className="text-left py-2">P&L %</th>
+                    <th className="text-left py-2">R:R</th>
+                    <th className="text-left py-2">Trailing</th>
                     <th className="text-left py-2">Action</th>
                   </tr>
                 </thead>
@@ -372,26 +550,35 @@ const TradingDashboard = () => {
                   {positions.map((position) => (
                     <tr key={position.id} className="border-b border-gray-700">
                       <td className="py-3 font-semibold">{position.symbol}</td>
-                      <td className={`py-3 ${position.type === 'BUY' ? 'text-green-400' : 'text-red-400'}`}>
+                      <td className={`py-3 font-bold ${position.type === 'BUY' ? 'text-green-400' : 'text-red-400'}`}>
                         {position.type}
                       </td>
                       <td className="py-3">{position.volume}</td>
-                      <td className="py-3 font-mono">
+                      <td className="py-3 font-mono text-sm">
                         {position.open_price.toFixed(position.symbol === 'USDJPY' ? 2 : 4)}
                       </td>
-                      <td className="py-3 font-mono">
+                      <td className="py-3 font-mono text-sm">
                         {position.current_price.toFixed(position.symbol === 'USDJPY' ? 2 : 4)}
                       </td>
                       <td className={`py-3 font-semibold ${position.profit >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                         {formatCurrency(position.profit)}
                       </td>
-                      <td className="py-3 text-xs">
-                        <div>SL: {position.stop_loss?.toFixed(position.symbol === 'USDJPY' ? 2 : 4)}</div>
-                        <div>TP: {position.take_profit?.toFixed(position.symbol === 'USDJPY' ? 2 : 4)}</div>
+                      <td className={`py-3 font-semibold ${position.profit_percentage >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {formatPercentage(position.profit_percentage)}
+                      </td>
+                      <td className="py-3 text-blue-400">
+                        {position.risk_reward_ratio.toFixed(1)}:1
+                      </td>
+                      <td className="py-3">
+                        <span className={`text-xs px-2 py-1 rounded ${
+                          position.trailing_stop_active ? 'bg-green-600' : 'bg-gray-600'
+                        }`}>
+                          {position.trailing_stop_active ? 'Active' : 'Inactive'}
+                        </span>
                       </td>
                       <td className="py-3">
                         <button
-                          onClick={() => closePosition(position.id)}
+                          onClick={() => closeEnhancedPosition(position.id)}
                           className="bg-red-600 hover:bg-red-700 px-3 py-1 rounded text-xs transition-all hover:transform hover:scale-105"
                         >
                           Close
@@ -405,36 +592,56 @@ const TradingDashboard = () => {
           </div>
         )}
 
-        {/* Trading Strategy Info */}
+        {/* Enhanced Strategy Info */}
         <div className="bg-gray-800 p-6 rounded-lg">
-          <h3 className="text-xl font-semibold mb-4">Trading Strategy</h3>
+          <h3 className="text-xl font-semibold mb-4">🧠 Advanced Trading Strategy v2.0</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <h4 className="font-semibold mb-2">Strategy: RSI + MACD + Chaikin</h4>
+              <h4 className="font-semibold mb-3 text-green-400">📈 Technical Filters</h4>
               <ul className="text-sm text-gray-300 space-y-1">
-                <li>🎯 <strong>Buy Signal:</strong> RSI &lt; 30 + MACD Bullish + Chaikin Positive</li>
-                <li>🎯 <strong>Sell Signal:</strong> RSI &gt; 70 + MACD Bearish + Chaikin Negative</li>
-                <li>📊 <strong>Signal Strength:</strong> Based on indicator confluence</li>
-                <li>⏰ <strong>Timeframe:</strong> 5-minute charts for intraday trading</li>
+                <li>🎯 <strong>Trend Filter:</strong> EMA 200 confirms trend direction</li>
+                <li>📊 <strong>Volatility Filter:</strong> ATR prevents extreme volatility trades</li>
+                <li>⚡ <strong>Momentum Filter:</strong> ROC confirms price momentum</li>
+                <li>🌊 <strong>Volume Filter:</strong> Volume confirmation required</li>
+                <li>🎪 <strong>Market Structure:</strong> Support/resistance levels</li>
               </ul>
             </div>
             <div>
-              <h4 className="font-semibold mb-2">Risk Management</h4>
+              <h4 className="font-semibold mb-3 text-blue-400">🛡️ Advanced Risk Management</h4>
               <ul className="text-sm text-gray-300 space-y-1">
-                <li>💰 <strong>Risk per Trade:</strong> 5% of account equity</li>
-                <li>📉 <strong>Daily Loss Limit:</strong> 5% of account balance</li>
-                <li>🎲 <strong>Max Positions:</strong> 3 simultaneous trades</li>
-                <li>🛡️ <strong>Stop Loss:</strong> 20 pips | <strong>Take Profit:</strong> 40 pips</li>
+                <li>💰 <strong>Dynamic TP/SL:</strong> ATR-based position sizing</li>
+                <li>🎯 <strong>Trailing Stops:</strong> Move to breakeven at 50% TP</li>
+                <li>📉 <strong>Max Drawdown:</strong> 10% absolute limit</li>
+                <li>⏰ <strong>Time Management:</strong> Trading windows 9:30-11:30, 14:00-16:00 EST</li>
+                <li>📰 <strong>News Filter:</strong> 30min pause around high-impact events</li>
               </ul>
+            </div>
+          </div>
+          
+          <div className="mt-6 pt-4 border-t border-gray-700">
+            <h4 className="font-semibold mb-3 text-purple-400">🤖 AI-Enhanced Features</h4>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+              <div>
+                <strong className="text-yellow-400">Market Conditions Assessment:</strong>
+                <p className="text-gray-300">Real-time evaluation of 6+ market factors</p>
+              </div>
+              <div>
+                <strong className="text-yellow-400">Dynamic Position Sizing:</strong>
+                <p className="text-gray-300">Signal confidence-based volume adjustment</p>
+              </div>
+              <div>
+                <strong className="text-yellow-400">Performance Analytics:</strong>
+                <p className="text-gray-300">Sharpe ratio, profit factor, win rate tracking</p>
+              </div>
             </div>
           </div>
         </div>
 
         {/* Market Status */}
         <div className="mt-8 text-center text-gray-400">
-          <p>🏦 Markets are currently closed (Sunday). Perfect time for testing! 🧪</p>
+          <p>🏦 Markets are currently closed (Sunday). Perfect time for testing advanced features! 🧪</p>
           <p className="text-xs mt-2">
-            Trading will resume when markets open. All signals and positions are simulated for testing.
+            Advanced Trading Robot v2.0 with professional-grade filters and risk management.
           </p>
         </div>
       </div>
@@ -445,7 +652,7 @@ const TradingDashboard = () => {
 function App() {
   return (
     <div className="App">
-      <TradingDashboard />
+      <AdvancedTradingDashboard />
     </div>
   );
 }
