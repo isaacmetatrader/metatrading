@@ -30,6 +30,14 @@ class RobotConfig(BaseModel):
     enable_support_resistance: bool = True
     enable_fibonacci_levels: bool = True
     
+    # Leverage Management (NEW)
+    enable_dynamic_leverage: bool = True
+    manual_leverage: float = 1.0  # Default 1:1 leverage
+    max_leverage: float = 10.0  # Maximum allowed leverage
+    min_probability_for_high_leverage: float = 0.80  # 80% probability needed for high leverage
+    leverage_multiplier_high_prob: float = 3.0  # 3x leverage for high probability trades
+    leverage_multiplier_very_high_prob: float = 5.0  # 5x leverage for very high probability trades (90%+)
+    
     # Intelligence Systems
     enable_fundamental_analysis: bool = True
     enable_backtesting: bool = False
