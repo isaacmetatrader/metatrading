@@ -703,7 +703,10 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         stop_loss = open_price + stop_distance
         take_profit = open_price - profit_distance
     
-    # Create enhanced position with fundamental data
+    # Create enhanced position with configuration-based features
+    from robot_config import config_manager
+    config = config_manager.get_config()
+    
     position = {
         "id": str(uuid.uuid4()),
         "symbol": symbol,
@@ -715,7 +718,7 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         "open_time": datetime.now(),
         "stop_loss": stop_loss,
         "take_profit": take_profit,
-        "trailing_stop_active": False,
+        "trailing_stop_active": config.enable_trailing_stops,
         "breakeven_moved": False,
         "atr_at_entry": indicators.atr,
         "risk_reward_ratio": base_tp_pips / base_sl_pips,
@@ -725,21 +728,27 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         "technical_entry_reasons": technical_signal.entry_reasons,
         "technical_warnings": technical_signal.warning_flags,
         
-        # Fundamental analysis data
-        "fundamental_bias": fundamental_bias,
-        "fundamental_confidence": fundamental_confidence,
-        "fundamental_risk_level": fundamental_analysis.news_risk_level,
-        "economic_events_count": len(fundamental_analysis.upcoming_events),
-        "news_sentiment": sum([news.sentiment_score for news in fundamental_analysis.recent_news]) / max(len(fundamental_analysis.recent_news), 1),
+        # Fundamental analysis data (if enabled)
+        "fundamental_bias": fundamental_bias if config.enable_fundamental_analysis else "NEUTRAL",
+        "fundamental_confidence": fundamental_confidence if config.enable_fundamental_analysis else 0.0,
+        "fundamental_risk_level": fundamental_analysis.news_risk_level if config.enable_fundamental_analysis else "LOW",
+        "economic_events_count": len(fundamental_analysis.upcoming_events) if config.enable_fundamental_analysis else 0,
+        "news_sentiment": (sum([news.sentiment_score for news in fundamental_analysis.recent_news]) / 
+                         max(len(fundamental_analysis.recent_news), 1)) if config.enable_fundamental_analysis else 0.0,
         
         # Combined analysis
         "signals_aligned": signals_aligned,
         "combined_confidence": combined_confidence,
         "position_multipliers": {
             "technical": technical_multiplier,
-            "fundamental": fundamental_multiplier,
+            "fundamental": fundamental_multiplier if config.enable_fundamental_analysis else 1.0,
             "combined": combined_multiplier
-        }
+        },
+        
+        # Enhanced features (if enabled)
+        "support_level": indicators.support_level if config.enable_support_resistance else None,
+        "resistance_level": indicators.resistance_level if config.enable_support_resistance else None,
+        "fibonacci_levels": indicators.fibonacci_levels if config.enable_fibonacci_levels else []
     }
     
     advanced_engine.positions.append(position)
