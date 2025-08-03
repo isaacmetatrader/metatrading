@@ -709,7 +709,7 @@ const AdvancedTradingDashboard = () => {
                 )}
                 {lastUpdate && (
                   <div className="px-3 py-2 bg-gray-700 rounded-lg text-xs text-gray-300">
-                    Updated: {formatTimestamp(lastUpdate)}
+                    Updated: {lastUpdate.toLocaleTimeString()}
                   </div>
                 )}
               </div>
