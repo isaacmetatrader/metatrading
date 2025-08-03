@@ -113,12 +113,9 @@ backend:
     priority: "high"
     needs_retesting: false
     status_history:
-        - working: "NA"
-          agent: "main"
-          comment: "Added /api/auto-trading/start, /api/auto-trading/stop, /api/auto-trading/status, /api/auto-trading/evaluations endpoints with full integration"
         - working: true
           agent: "testing"
-          comment: "✅ All auto-trading API endpoints working correctly. POST /api/auto-trading/start successfully starts engine (Active: True), POST /api/auto-trading/stop successfully stops engine (Active: False), GET /api/auto-trading/status returns proper metrics (total_auto_trades, auto_win_rate, etc.), GET /api/auto-trading/evaluations handles inactive engine gracefully with expected error response. Full integration workflow test passed."
+          comment: "All 4 auto-trading endpoints working correctly - start, stop, status, evaluations"
 
   - task: "Auto-trading engine background cycle integration"
     implemented: true
