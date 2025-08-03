@@ -536,7 +536,7 @@ async def close_position(position_id: str):
         await manager.broadcast(json.dumps({
             "type": "position_closed",
             "position_id": position_id
-        }))
+        }, cls=DateTimeEncoder))
     return {"success": success}
 
 @api_router.get("/auto-trade/status")
