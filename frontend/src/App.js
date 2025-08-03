@@ -49,6 +49,10 @@ const AdvancedTradingDashboard = () => {
   const [hasOpenPositions, setHasOpenPositions] = useState(false);
   const [disconnectedWithPositions, setDisconnectedWithPositions] = useState(false);
   const [audioContext, setAudioContext] = useState(null);
+  
+  // PWA Installation
+  const [showInstallPrompt, setShowInstallPrompt] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
 
   // Extended Trading Pairs including Major Forex and Commodities
   const TRADING_PAIRS = [
