@@ -61,7 +61,20 @@ MAX_RISK_PER_TRADE = float(os.environ.get('MAX_RISK_PER_TRADE', 0.05))
 DAILY_LOSS_LIMIT = float(os.environ.get('DAILY_LOSS_LIMIT', 0.05))
 MAX_POSITIONS = int(os.environ.get('MAX_POSITIONS', 3))
 MAX_DRAWDOWN = float(os.environ.get('MAX_DRAWDOWN', 0.10))
-TRADING_PAIRS = ["USDJPY", "EURUSD", "GBPUSD"]
+# Extended Trading Pairs including Major Forex and Commodities
+TRADING_PAIRS = [
+    # Major Forex Pairs
+    "EURUSD", "GBPUSD", "USDJPY", "USDCHF",
+    # Other Popular Pairs  
+    "AUDUSD", "USDCAD", "NZDUSD",
+    # Cross Pairs
+    "EURJPY", "GBPJPY", "EURGBP",
+    # Commodities
+    "XAUUSD",  # Gold
+    "XAGUSD",  # Silver
+    "USOIL",   # WTI Oil
+    "UKOIL"    # Brent Oil
+]
 
 # Create the main app
 app = FastAPI(title="Advanced Intraday Trading Robot", version="2.0.0")
