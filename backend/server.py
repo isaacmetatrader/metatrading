@@ -246,10 +246,10 @@ class MockTradingEngine:
         buy_signals = 0
         sell_signals = 0
         
-        # RSI signals
-        if rsi < 30:  # Oversold
+        # RSI signals (more sensitive for demo)
+        if rsi < 40:  # More sensitive oversold
             buy_signals += 1
-        elif rsi > 70:  # Overbought
+        elif rsi > 60:  # More sensitive overbought
             sell_signals += 1
         
         # MACD signals
@@ -264,7 +264,7 @@ class MockTradingEngine:
         else:  # Negative money flow
             sell_signals += 1
         
-        # Determine signal
+        # Determine signal (more aggressive for demo)
         if buy_signals >= 2:
             signal = "BUY"
             strength = buy_signals / 3.0
@@ -272,8 +272,16 @@ class MockTradingEngine:
             signal = "SELL"
             strength = sell_signals / 3.0
         else:
-            signal = "HOLD"
-            strength = 0.5
+            # For demo purposes, generate weak signals instead of HOLD
+            if buy_signals > sell_signals:
+                signal = "BUY"
+                strength = 0.3
+            elif sell_signals > buy_signals:
+                signal = "SELL"
+                strength = 0.3
+            else:
+                signal = "HOLD"
+                strength = 0.5
         
         return TradeSignal(
             symbol=indicators.symbol,
