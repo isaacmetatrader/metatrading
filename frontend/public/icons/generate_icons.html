@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Icon Generator</title>
+</head>
+<body>
+    <canvas id="canvas" style="display: none;"></canvas>
+    <div id="download-area"></div>
+    
+    <script>
+    const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+    const downloadArea = document.getElementById('download-area');
+    
+    sizes.forEach(size => {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        
+        // Background gradient
+        const gradient = ctx.createLinearGradient(0, 0, size, size);
+        gradient.addColorStop(0, '#1a202c');
+        gradient.addColorStop(0.5, '#2d3748');
+        gradient.addColorStop(1, '#4a5568');
+        
+        // Draw background
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(size/2, size/2, size/2 - 4, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        // Draw robot head
+        const headSize = size * 0.3;
+        const headX = size/2 - headSize/2;
+        const headY = size * 0.2;
+        
+        ctx.fillStyle = '#48bb78';
+        ctx.fillRect(headX, headY, headSize, headSize * 0.8);
+        
+        // Draw eyes
+        const eyeSize = headSize * 0.15;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(headX + headSize * 0.3, headY + headSize * 0.3, eyeSize, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(headX + headSize * 0.7, headY + headSize * 0.3, eyeSize, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        // Draw chart line
+        ctx.strokeStyle = '#3182ce';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(size * 0.2, size * 0.7);
+        ctx.quadraticCurveTo(size * 0.4, size * 0.6, size * 0.8, size * 0.5);
+        ctx.stroke();
+        
+        // Convert to blob and create download link
+        canvas.toBlob(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `icon-${size}x${size}.png`;
+            a.textContent = `Download ${size}x${size}`;
+            a.style.display = 'block';
+            a.style.margin = '5px';
+            downloadArea.appendChild(a);
+        });
+    });
+    </script>
+</body>
+</html>
