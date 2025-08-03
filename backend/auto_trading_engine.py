@@ -328,6 +328,9 @@ class AutoTradingEngine:
             risk_prob * weights['risk']
         )
         
+        # Ensure probability doesn't exceed 1.0 (clamp result)
+        overall_score = min(1.0, overall_score)
+        
         # Determinar nivel de confianza
         if overall_score >= 0.80:
             confidence_level = "VERY_HIGH"
