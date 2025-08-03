@@ -505,9 +505,16 @@ class AutoTradingEngine:
         return final_volume
 
     async def execute_auto_trade(self, symbol: str, probability: TradeProbability):
-        """Ejecutar un trade automático"""
+        """Ejecutar un trade automático with dynamic leverage"""
         try:
             logger.info(f"🚀 AUTO-EXECUTING trade for {symbol} (Probability: {probability.success_probability:.1%})")
+            
+            # Get configuration for leverage settings
+            config = config_manager.get_config()
+            
+            # Calculate dynamic leverage based on probability
+            leverage = self.calculate_dynamic_leverage(probability.success_probability, config)
+            logger.info(f"📊 Using leverage: {leverage:.1f}x for {symbol}")
             
             # Obtener señal técnica para determinar dirección
             indicators = self.trading_engine.calculate_advanced_indicators(symbol)
@@ -524,11 +531,14 @@ class AutoTradingEngine:
             # Crear posición automática (similar a la lógica del servidor pero automática)
             market_data = self.trading_engine.get_market_data(symbol)
             
-            # Calcular tamaño de posición basado en probabilidad
-            base_volume = 0.05  # Volumen más conservador para auto-trading
-            probability_multiplier = min(1.5, probability.success_probability + 0.5)
-            volume = base_volume * probability_multiplier
-            volume = max(0.01, min(volume, 0.15))  # Límites más estrictos
+            # Calculate leveraged position size
+            base_volume = 0.05  # Conservative base volume for auto-trading
+            volume = self.calculate_leveraged_position_size(
+                base_volume, 
+                leverage, 
+                probability.success_probability,
+                config.max_risk_per_trade
+            )
             
             # Determinar precios
             if trade_direction == "BUY":
@@ -538,10 +548,26 @@ class AutoTradingEngine:
                 open_price = market_data.bid
                 current_price = market_data.bid
             
-            # Calcular SL/TP más conservadores para auto-trading
+            # Calcular SL/TP ajustados por leverage (más conservadores con leverage alto)
             pip_value = 0.01 if symbol == "USDJPY" else 0.0001
-            sl_pips = 15  # SL más tight
-            tp_pips = 30  # TP más conservador (2:1 RR)
+            
+            # Base SL/TP values
+            base_sl_pips = 15  # Base stop loss
+            base_tp_pips = 30  # Base take profit
+            
+            # Adjust SL/TP based on leverage (higher leverage = tighter stops)
+            if leverage >= 5.0:  # Very high leverage
+                sl_multiplier = 0.6  # Tighter stop loss
+                tp_multiplier = 1.5  # Wider take profit to account for higher risk
+            elif leverage >= 3.0:  # High leverage
+                sl_multiplier = 0.8  # Slightly tighter stop loss
+                tp_multiplier = 1.3  # Slightly wider take profit
+            else:  # Normal leverage
+                sl_multiplier = 1.0
+                tp_multiplier = 1.0
+            
+            sl_pips = base_sl_pips * sl_multiplier
+            tp_pips = base_tp_pips * tp_multiplier
             
             stop_distance = sl_pips * pip_value
             profit_distance = tp_pips * pip_value
@@ -553,7 +579,7 @@ class AutoTradingEngine:
                 stop_loss = open_price + stop_distance
                 take_profit = open_price - profit_distance
             
-            # Crear posición automática
+            # Crear posición automática con información de leverage
             auto_position = {
                 "id": f"AUTO_{datetime.now().strftime('%Y%m%d_%H%M%S')}_{symbol}",
                 "symbol": symbol,
@@ -570,7 +596,18 @@ class AutoTradingEngine:
                 "auto_trade": True,  # Marcar como trade automático
                 "auto_probability": probability.success_probability,
                 "auto_reasons": probability.reasons[:5],  # Top 5 razones
-                "risk_reward_ratio": tp_pips / sl_pips
+                "risk_reward_ratio": tp_pips / sl_pips,
+                
+                # Leverage information (NEW)
+                "leverage_used": leverage,
+                "base_volume": base_volume,
+                "leveraged_volume": volume,
+                "leverage_type": "DYNAMIC" if config.enable_dynamic_leverage else "MANUAL",
+                "probability_tier": (
+                    "VERY_HIGH" if probability.success_probability >= 0.90 else
+                    "HIGH" if probability.success_probability >= config.min_probability_for_high_leverage else
+                    "NORMAL"
+                )
             }
             
             # Agregar a posiciones
@@ -584,10 +621,12 @@ class AutoTradingEngine:
                 "type": trade_direction,
                 "probability": probability.success_probability,
                 "volume": volume,
-                "position_id": auto_position["id"]
+                "leverage": leverage,  # Store leverage info
+                "position_id": auto_position["id"],
+                "probability_tier": auto_position["probability_tier"]
             })
             
-            logger.info(f"✅ AUTO-TRADE EXECUTED: {trade_direction} {symbol} @ {open_price} (Vol: {volume})")
+            logger.info(f"✅ AUTO-TRADE EXECUTED: {trade_direction} {symbol} @ {open_price} (Vol: {volume:.2f}, Leverage: {leverage:.1f}x)")
             
         except Exception as e:
             logger.error(f"❌ Error executing auto-trade for {symbol}: {e}")
