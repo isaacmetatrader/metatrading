@@ -371,6 +371,9 @@ async def get_economic_strength(currency: str):
         }
     finally:
         await economic_engine.close()
+
+@api_router.get("/performance")
+async def get_performance_metrics():
     """Get comprehensive performance metrics"""
     return advanced_engine.calculate_performance_metrics()
 
