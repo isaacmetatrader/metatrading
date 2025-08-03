@@ -37,6 +37,9 @@ class RobotConfig(BaseModel):
     min_probability_for_high_leverage: float = 0.80  # 80% probability needed for high leverage
     leverage_multiplier_high_prob: float = 3.0  # 3x leverage for high probability trades
     leverage_multiplier_very_high_prob: float = 5.0  # 5x leverage for very high probability trades (90%+)
+    min_probability_for_ultra_high_leverage: float = 0.98  # 98% probability needed for ultra high leverage
+    leverage_multiplier_ultra_high_prob: float = 50.0  # 50x leverage for ultra high probability trades (98%+)
+    absolute_max_leverage: float = 400.0  # Absolute maximum leverage cap (for 98%+ probability)
     
     # Intelligence Systems
     enable_fundamental_analysis: bool = True
