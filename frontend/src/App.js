@@ -913,7 +913,7 @@ const AdvancedTradingDashboard = () => {
                         <input
                           type="range"
                           min="1"
-                          max="50"
+                          max="100"
                           step="1"
                           value={leverageSettings.max_leverage || 10.0}
                           onChange={(e) => updateLeverageSettings({ max_leverage: parseFloat(e.target.value) })}
@@ -924,7 +924,28 @@ const AdvancedTradingDashboard = () => {
                         </span>
                       </div>
                       <div className="text-xs text-gray-400 mt-1">
-                        Safety limit: 1x - 50x • Current: {leverageSettings.max_leverage?.toFixed(0)}x
+                        Standard limit: 1x - 100x • Current: {leverageSettings.max_leverage?.toFixed(0)}x
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-800 p-4 rounded-lg">
+                      <label className="block text-sm text-gray-400 mb-2">Absolute Maximum Leverage (Ultra High Prob)</label>
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="range"
+                          min="50"
+                          max="500"
+                          step="10"
+                          value={leverageSettings.absolute_max_leverage || 400.0}
+                          onChange={(e) => updateLeverageSettings({ absolute_max_leverage: parseFloat(e.target.value) })}
+                          className="flex-1"
+                        />
+                        <span className="text-lg font-bold text-purple-400 w-16">
+                          {leverageSettings.absolute_max_leverage?.toFixed(0)}x
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        Ultra high leverage: 50x - 500x • Current: {leverageSettings.absolute_max_leverage?.toFixed(0)}x
                       </div>
                     </div>
                     
