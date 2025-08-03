@@ -505,19 +505,22 @@ class TradingRobotAPITester:
         return self.log_test("Leverage Settings GET (Ultra High)", False, f"- {error}")
 
     def test_leverage_settings_update(self):
-        """Test updating leverage configuration"""
+        """Test updating leverage configuration including ULTRA HIGH leverage settings"""
         # First get current settings
         response, error = self.make_request('GET', 'leverage/settings')
         if not response or response.status_code != 200:
-            return self.log_test("Leverage Settings UPDATE", False, "- Cannot get current settings")
+            return self.log_test("Leverage Settings UPDATE (Ultra High)", False, "- Cannot get current settings")
         
         original_settings = response.json()
         
-        # Test updating manual leverage
+        # Test updating ultra high leverage settings
         test_settings = {
             'manual_leverage': 2.5,
             'enable_dynamic_leverage': True,
-            'min_probability_for_high_leverage': 0.75
+            'min_probability_for_high_leverage': 0.80,
+            'min_probability_for_ultra_high_leverage': 0.98,
+            'leverage_multiplier_ultra_high_prob': 75.0,
+            'absolute_max_leverage': 400.0
         }
         
         response, error = self.make_request('POST', 'leverage/settings', data=test_settings)
@@ -530,15 +533,21 @@ class TradingRobotAPITester:
                 updated_manual = settings.get('manual_leverage', 0)
                 updated_dynamic = settings.get('enable_dynamic_leverage', False)
                 updated_min_prob = settings.get('min_probability_for_high_leverage', 0)
+                updated_ultra_min = settings.get('min_probability_for_ultra_high_leverage', 0)
+                updated_ultra_mult = settings.get('leverage_multiplier_ultra_high_prob', 0)
+                updated_abs_max = settings.get('absolute_max_leverage', 0)
                 
                 # Verify the updates were applied
                 if (updated_manual == 2.5 and 
                     updated_dynamic == True and 
-                    updated_min_prob == 0.75):
-                    details = f"- Updated successfully: Manual={updated_manual}x, Dynamic={updated_dynamic}, MinProb={updated_min_prob}"
+                    updated_min_prob == 0.80 and
+                    updated_ultra_min == 0.98 and
+                    updated_ultra_mult == 75.0 and
+                    updated_abs_max == 400.0):
+                    details = f"- Updated successfully: Manual={updated_manual}x, Ultra Min={updated_ultra_min}, Ultra Mult={updated_ultra_mult}x, Abs Max={updated_abs_max}x"
                 else:
                     success = False
-                    details = f"- Settings not updated correctly: Manual={updated_manual}, Dynamic={updated_dynamic}, MinProb={updated_min_prob}"
+                    details = f"- Settings not updated correctly: Manual={updated_manual}, Ultra Min={updated_ultra_min}, Ultra Mult={updated_ultra_mult}, Abs Max={updated_abs_max}"
             else:
                 details = f"- Update failed: {data.get('message', 'Unknown error')}"
             
@@ -549,8 +558,8 @@ class TradingRobotAPITester:
                 if not restore_data.get('success', False):
                     details += " [WARNING: Failed to restore original settings]"
             
-            return self.log_test("Leverage Settings UPDATE", success, details)
-        return self.log_test("Leverage Settings UPDATE", False, f"- {error}")
+            return self.log_test("Leverage Settings UPDATE (Ultra High)", success, details)
+        return self.log_test("Leverage Settings UPDATE (Ultra High)", False, f"- {error}")
 
     def test_leverage_boundary_conditions(self):
         """Test leverage boundary conditions and validation"""
