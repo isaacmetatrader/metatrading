@@ -450,7 +450,7 @@ async def get_enhanced_risk_metrics():
 
 @api_router.post("/trade/{symbol}")
 async def execute_advanced_trade(symbol: str, force: bool = False):
-    """Execute trade with advanced signal analysis"""
+    """Execute trade with advanced signal analysis AND fundamental analysis"""
     if symbol not in TRADING_PAIRS:
         raise HTTPException(status_code=400, detail="Symbol not supported")
     
@@ -459,41 +459,116 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
     if should_stop and not force:
         return {"success": False, "message": f"Trading stopped: {stop_reason}"}
     
-    # Get advanced signal
+    # Get advanced technical signal
     indicators = advanced_engine.calculate_advanced_indicators(symbol)
     conditions = advanced_engine.assess_market_conditions(indicators)
-    signal = advanced_engine.generate_advanced_signal(indicators, conditions)
+    technical_signal = advanced_engine.generate_advanced_signal(indicators, conditions)
     
-    # Check signal quality
-    if signal.signal == "HOLD" and not force:
+    # Get fundamental analysis
+    await economic_engine.initialize()
+    try:
+        fundamental_analysis = await economic_engine.analyze_fundamental_data(symbol)
+    finally:
+        await economic_engine.close()
+    
+    # Check if fundamental analysis suggests avoiding trading
+    if fundamental_analysis.should_avoid_trading and not force:
         return {
-            "success": False, 
-            "message": "No trading signal",
-            "signal_details": {
-                "confidence": signal.confidence,
-                "reasons": signal.entry_reasons,
-                "warnings": signal.warning_flags
+            "success": False,
+            "message": f"Fundamental analysis suggests avoiding trading: {fundamental_analysis.reason_to_avoid}",
+            "fundamental_analysis": {
+                "overall_bias": fundamental_analysis.overall_bias,
+                "confidence": fundamental_analysis.confidence,
+                "risk_level": fundamental_analysis.news_risk_level,
+                "upcoming_events": len(fundamental_analysis.upcoming_events)
             }
         }
     
-    # Check market conditions
-    if conditions.overall_condition == "POOR" and not force:
+    # Combine technical and fundamental signals
+    technical_confidence = technical_signal.confidence
+    fundamental_confidence = fundamental_analysis.confidence
+    
+    # Check signal alignment
+    technical_bias = technical_signal.signal
+    fundamental_bias = fundamental_analysis.overall_bias
+    
+    signals_aligned = False
+    combined_confidence = 0.0
+    
+    if technical_bias in ["BUY", "SELL"] and fundamental_bias != "NEUTRAL":
+        # Check if signals are in the same direction
+        if ((technical_bias == "BUY" and fundamental_bias == "BULLISH") or
+            (technical_bias == "SELL" and fundamental_bias == "BEARISH")):
+            signals_aligned = True
+            combined_confidence = (technical_confidence * 0.6 + fundamental_confidence * 0.4)
+        else:
+            # Signals conflict
+            signals_aligned = False
+            combined_confidence = abs(technical_confidence - fundamental_confidence) * 0.5
+    else:
+        # One signal is neutral
+        combined_confidence = max(technical_confidence, fundamental_confidence) * 0.7
+    
+    # Check combined signal quality
+    if technical_signal.signal == "HOLD" and fundamental_bias == "NEUTRAL" and not force:
+        return {
+            "success": False, 
+            "message": "Both technical and fundamental analysis suggest HOLD",
+            "signal_analysis": {
+                "technical": {
+                    "signal": technical_signal.signal,
+                    "confidence": technical_confidence,
+                    "reasons": technical_signal.entry_reasons,
+                    "warnings": technical_signal.warning_flags
+                },
+                "fundamental": {
+                    "bias": fundamental_bias,
+                    "confidence": fundamental_confidence,
+                    "risk_level": fundamental_analysis.news_risk_level
+                },
+                "combined_confidence": combined_confidence,
+                "signals_aligned": signals_aligned
+            }
+        }
+    
+    # Check market conditions with fundamental overlay
+    if conditions.overall_condition == "POOR" and fundamental_analysis.news_risk_level == "HIGH" and not force:
         return {
             "success": False,
-            "message": "Poor market conditions",
-            "conditions": conditions.dict()
+            "message": "Poor technical conditions + high fundamental risk",
+            "conditions": {
+                "technical_condition": conditions.overall_condition,
+                "fundamental_risk": fundamental_analysis.news_risk_level,
+                "upcoming_events": len(fundamental_analysis.upcoming_events)
+            }
         }
     
     # Execute trade with enhanced parameters
     market_data = await get_enhanced_market_data(symbol)
     
-    # Calculate position size with advanced multipliers
-    base_volume = 0.1  # Base position size
-    volume = base_volume * signal.position_size_multiplier
-    volume = max(0.01, min(volume, 1.0))  # Ensure within limits
+    # Calculate position size with fundamental multipliers
+    base_volume = 0.1
+    technical_multiplier = technical_signal.position_size_multiplier
+    fundamental_multiplier = fundamental_analysis.position_size_multiplier
     
-    # Determine entry price and direction
-    if signal.signal == "BUY" or (signal.signal == "HOLD" and force and indicators.rsi < 50):
+    # Combine multipliers
+    if signals_aligned:
+        combined_multiplier = min(1.5, technical_multiplier * fundamental_multiplier * 1.2)
+    else:
+        combined_multiplier = min(1.0, (technical_multiplier + fundamental_multiplier) / 2 * 0.8)
+    
+    volume = base_volume * combined_multiplier
+    volume = max(0.01, min(volume, 1.0))
+    
+    # Determine entry direction
+    final_signal = technical_bias
+    if technical_bias == "HOLD" and fundamental_bias != "NEUTRAL":
+        final_signal = "BUY" if fundamental_bias == "BULLISH" else "SELL"
+    elif technical_bias == "HOLD" and force:
+        final_signal = "BUY" if indicators.rsi < 50 else "SELL"
+    
+    # Determine entry price
+    if final_signal == "BUY":
         position_type = "BUY"
         open_price = market_data.ask
         current_price = market_data.ask
@@ -502,10 +577,20 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         open_price = market_data.bid
         current_price = market_data.bid
     
-    # Calculate dynamic stop loss and take profit
+    # Calculate dynamic stop loss and take profit with fundamental adjustment
     pip_value = 0.01 if symbol == "USDJPY" else 0.0001
-    stop_distance = signal.stop_loss_pips * pip_value
-    profit_distance = signal.take_profit_pips * pip_value
+    base_sl_pips = technical_signal.stop_loss_pips
+    base_tp_pips = technical_signal.take_profit_pips
+    
+    # Adjust based on fundamental risk
+    if fundamental_analysis.news_risk_level == "HIGH":
+        base_sl_pips *= 0.8  # Tighter stop loss
+        base_tp_pips *= 0.8  # Tighter take profit
+    elif signals_aligned and combined_confidence > 0.7:
+        base_tp_pips *= 1.2  # Wider take profit for strong signals
+    
+    stop_distance = base_sl_pips * pip_value
+    profit_distance = base_tp_pips * pip_value
     
     if position_type == "BUY":
         stop_loss = open_price - stop_distance
@@ -514,7 +599,7 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         stop_loss = open_price + stop_distance
         take_profit = open_price - profit_distance
     
-    # Create enhanced position
+    # Create enhanced position with fundamental data
     position = {
         "id": str(uuid.uuid4()),
         "symbol": symbol,
@@ -529,9 +614,28 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
         "trailing_stop_active": False,
         "breakeven_moved": False,
         "atr_at_entry": indicators.atr,
-        "risk_reward_ratio": signal.take_profit_pips / signal.stop_loss_pips,
-        "signal_confidence": signal.confidence,
-        "entry_reasons": signal.entry_reasons
+        "risk_reward_ratio": base_tp_pips / base_sl_pips,
+        
+        # Technical analysis data
+        "technical_signal_confidence": technical_confidence,
+        "technical_entry_reasons": technical_signal.entry_reasons,
+        "technical_warnings": technical_signal.warning_flags,
+        
+        # Fundamental analysis data
+        "fundamental_bias": fundamental_bias,
+        "fundamental_confidence": fundamental_confidence,
+        "fundamental_risk_level": fundamental_analysis.news_risk_level,
+        "economic_events_count": len(fundamental_analysis.upcoming_events),
+        "news_sentiment": sum([news.sentiment_score for news in fundamental_analysis.recent_news]) / max(len(fundamental_analysis.recent_news), 1),
+        
+        # Combined analysis
+        "signals_aligned": signals_aligned,
+        "combined_confidence": combined_confidence,
+        "position_multipliers": {
+            "technical": technical_multiplier,
+            "fundamental": fundamental_multiplier,
+            "combined": combined_multiplier
+        }
     }
     
     advanced_engine.positions.append(position)
@@ -550,11 +654,27 @@ async def execute_advanced_trade(symbol: str, force: bool = False):
     return {
         "success": True,
         "position": position,
-        "signal_analysis": {
-            "confidence": signal.confidence,
-            "entry_reasons": signal.entry_reasons,
-            "warning_flags": signal.warning_flags,
-            "market_conditions": conditions.overall_condition
+        "analysis": {
+            "technical": {
+                "signal": technical_signal.signal,
+                "confidence": technical_confidence,
+                "market_conditions": conditions.overall_condition,
+                "entry_reasons": technical_signal.entry_reasons,
+                "warnings": technical_signal.warning_flags
+            },
+            "fundamental": {
+                "bias": fundamental_bias,
+                "confidence": fundamental_confidence,
+                "risk_level": fundamental_analysis.news_risk_level,
+                "upcoming_events": len(fundamental_analysis.upcoming_events),
+                "should_avoid": fundamental_analysis.should_avoid_trading,
+                "reason_to_avoid": fundamental_analysis.reason_to_avoid
+            },
+            "combined": {
+                "signals_aligned": signals_aligned,
+                "combined_confidence": combined_confidence,
+                "final_decision": f"{position_type} with {combined_confidence:.1%} confidence"
+            }
         }
     }
 
