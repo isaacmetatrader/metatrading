@@ -26,15 +26,16 @@ const AdvancedTradingDashboard = () => {
 
   const TRADING_PAIRS = ['USDJPY', 'EURUSD', 'GBPUSD'];
 
-  // Fetch all enhanced data
+  // Fetch enhanced data including fundamental analysis
   const fetchEnhancedData = useCallback(async () => {
     try {
       const promises = TRADING_PAIRS.map(async (symbol) => {
-        const [marketResponse, indicatorResponse, conditionsResponse, signalResponse] = await Promise.all([
+        const [marketResponse, indicatorResponse, conditionsResponse, signalResponse, fundamentalResponse] = await Promise.all([
           axios.get(`${API}/market/${symbol}`),
           axios.get(`${API}/indicators/${symbol}`),
           axios.get(`${API}/market-conditions/${symbol}`),
-          axios.get(`${API}/signal/${symbol}`)
+          axios.get(`${API}/signal/${symbol}`),
+          axios.get(`${API}/fundamental-analysis/${symbol}`)
         ]);
         
         return {
@@ -42,7 +43,8 @@ const AdvancedTradingDashboard = () => {
           market: marketResponse.data,
           indicator: indicatorResponse.data,
           conditions: conditionsResponse.data,
-          signal: signalResponse.data
+          signal: signalResponse.data,
+          fundamental: fundamentalResponse.data
         };
       });
       
@@ -52,22 +54,42 @@ const AdvancedTradingDashboard = () => {
       const newIndicators = {};
       const newConditions = {};
       const newSignals = {};
+      const newFundamental = {};
       
-      results.forEach(({ symbol, market, indicator, conditions, signal }) => {
+      results.forEach(({ symbol, market, indicator, conditions, signal, fundamental }) => {
         newMarketData[symbol] = market;
         newIndicators[symbol] = indicator;
         newConditions[symbol] = conditions;
         newSignals[symbol] = signal;
+        newFundamental[symbol] = fundamental;
       });
       
       setMarketData(newMarketData);
       setIndicators(newIndicators);
       setMarketConditions(newConditions);
       setSignals(newSignals);
+      setFundamentalAnalysis(newFundamental);
       setLastUpdate(new Date());
       
     } catch (error) {
       console.error('Error fetching enhanced data:', error);
+    }
+  }, []);
+
+  // Fetch economic intelligence data
+  const fetchEconomicIntelligence = useCallback(async () => {
+    try {
+      const [calendarResponse, newsResponse, banksResponse] = await Promise.all([
+        axios.get(`${API}/economic-calendar`),
+        axios.get(`${API}/market-news`),
+        axios.get(`${API}/central-banks`)
+      ]);
+      
+      setEconomicCalendar(calendarResponse.data.events || []);
+      setMarketNews(newsResponse.data.news || []);
+      setCentralBanks(banksResponse.data.central_banks || []);
+    } catch (error) {
+      console.error('Error fetching economic intelligence:', error);
     }
   }, []);
 
