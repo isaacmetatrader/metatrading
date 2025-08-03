@@ -790,6 +790,19 @@ const AdvancedTradingDashboard = () => {
                                 {evaluation.confidence_level}
                               </span>
                             </div>
+                            
+                            {/* Show Current Leverage for this symbol */}
+                            {currentLeverages[symbol] && (
+                              <div className="flex justify-between">
+                                <span className="text-gray-400">Current Leverage:</span>
+                                <span className={`font-bold ${
+                                  currentLeverages[symbol].recommended_leverage >= 5 ? 'text-red-400' :
+                                  currentLeverages[symbol].recommended_leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
+                                }`}>
+                                  {currentLeverages[symbol].recommended_leverage?.toFixed(1)}x
+                                </span>
+                              </div>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -815,6 +828,7 @@ const AdvancedTradingDashboard = () => {
                             <th className="text-left py-2 px-3">Symbol</th>
                             <th className="text-left py-2 px-3">Type</th>
                             <th className="text-left py-2 px-3">Probability</th>
+                            <th className="text-left py-2 px-3">Leverage</th>
                             <th className="text-left py-2 px-3">Result</th>
                           </tr>
                         </thead>
@@ -830,6 +844,14 @@ const AdvancedTradingDashboard = () => {
                               </td>
                               <td className="py-2 px-3">
                                 <span className="text-blue-400">{(trade.probability * 100).toFixed(1)}%</span>
+                              </td>
+                              <td className="py-2 px-3">
+                                <span className={`font-bold ${
+                                  trade.leverage >= 5 ? 'text-red-400' :
+                                  trade.leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
+                                }`}>
+                                  {trade.leverage?.toFixed(1)}x
+                                </span>
                               </td>
                               <td className="py-2 px-3">
                                 {trade.final_profit !== undefined ? (
@@ -849,6 +871,190 @@ const AdvancedTradingDashboard = () => {
                 </div>
               )}
             </div>
+
+            {/* Leverage Management Control Section */}
+            {leverageSettings && (
+              <div className="mt-6 p-6 bg-gradient-to-r from-orange-900 to-red-900 rounded-lg border-2 border-orange-400">
+                <h5 className="font-semibold mb-4 text-orange-200 text-lg">⚡ Leverage Management</h5>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Manual Leverage Controls */}
+                  <div className="space-y-4">
+                    <h6 className="font-semibold text-yellow-400">🎛️ Manual Leverage Control</h6>
+                    
+                    <div className="bg-gray-800 p-4 rounded-lg">
+                      <label className="block text-sm text-gray-400 mb-2">Base Leverage (Manual)</label>
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="range"
+                          min="0.1"
+                          max="20"
+                          step="0.1"
+                          value={leverageSettings.manual_leverage || 1.0}
+                          onChange={(e) => updateLeverageSettings({ manual_leverage: parseFloat(e.target.value) })}
+                          className="flex-1"
+                        />
+                        <span className="text-lg font-bold text-orange-400 w-16">
+                          {leverageSettings.manual_leverage?.toFixed(1)}x
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        Range: 0.1x - 20x • Current: {leverageSettings.manual_leverage?.toFixed(1)}x
+                      </div>
+                    </div>
+
+                    <div className="bg-gray-800 p-4 rounded-lg">
+                      <label className="block text-sm text-gray-400 mb-2">Maximum Leverage Limit</label>
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="range"
+                          min="1"
+                          max="50"
+                          step="1"
+                          value={leverageSettings.max_leverage || 10.0}
+                          onChange={(e) => updateLeverageSettings({ max_leverage: parseFloat(e.target.value) })}
+                          className="flex-1"
+                        />
+                        <span className="text-lg font-bold text-red-400 w-16">
+                          {leverageSettings.max_leverage?.toFixed(0)}x
+                        </span>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-1">
+                        Safety limit: 1x - 50x • Current: {leverageSettings.max_leverage?.toFixed(0)}x
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-center justify-between p-3 bg-gray-800 rounded-lg">
+                      <div>
+                        <span className="text-sm font-semibold">Dynamic Leverage</span>
+                        <p className="text-xs text-gray-400">Auto-adjust leverage based on probability</p>
+                      </div>
+                      <button
+                        onClick={() => updateLeverageSettings({ enable_dynamic_leverage: !leverageSettings.enable_dynamic_leverage })}
+                        className={`w-12 h-6 rounded-full transition-all ${
+                          leverageSettings.enable_dynamic_leverage ? 'bg-orange-500' : 'bg-gray-500'
+                        }`}
+                      >
+                        <div className={`w-5 h-5 bg-white rounded-full transition-all ${
+                          leverageSettings.enable_dynamic_leverage ? 'translate-x-6' : 'translate-x-1'
+                        }`}></div>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Dynamic Leverage Settings */}
+                  <div className="space-y-4">
+                    <h6 className="font-semibold text-yellow-400">🚀 Dynamic Leverage Settings</h6>
+                    
+                    {leverageSettings.enable_dynamic_leverage && (
+                      <>
+                        <div className="bg-gray-800 p-4 rounded-lg">
+                          <label className="block text-sm text-gray-400 mb-2">High Probability Threshold</label>
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="range"
+                              min="0.6"
+                              max="0.95"
+                              step="0.01"
+                              value={leverageSettings.min_probability_for_high_leverage || 0.8}
+                              onChange={(e) => updateLeverageSettings({ min_probability_for_high_leverage: parseFloat(e.target.value) })}
+                              className="flex-1"
+                            />
+                            <span className="text-lg font-bold text-green-400 w-16">
+                              {(leverageSettings.min_probability_for_high_leverage * 100)?.toFixed(0)}%
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Minimum probability needed for high leverage multiplier
+                          </div>
+                        </div>
+
+                        <div className="bg-gray-800 p-4 rounded-lg">
+                          <label className="block text-sm text-gray-400 mb-2">High Probability Multiplier</label>
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="range"
+                              min="1"
+                              max="5"
+                              step="0.1"
+                              value={leverageSettings.leverage_multiplier_high_prob || 3.0}
+                              onChange={(e) => updateLeverageSettings({ leverage_multiplier_high_prob: parseFloat(e.target.value) })}
+                              className="flex-1"
+                            />
+                            <span className="text-lg font-bold text-yellow-400 w-16">
+                              {leverageSettings.leverage_multiplier_high_prob?.toFixed(1)}x
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Multiplier for high probability trades (80%+)
+                          </div>
+                        </div>
+
+                        <div className="bg-gray-800 p-4 rounded-lg">
+                          <label className="block text-sm text-gray-400 mb-2">Very High Probability Multiplier</label>
+                          <div className="flex items-center space-x-3">
+                            <input
+                              type="range"
+                              min="1"
+                              max="8"
+                              step="0.1"
+                              value={leverageSettings.leverage_multiplier_very_high_prob || 5.0}
+                              onChange={(e) => updateLeverageSettings({ leverage_multiplier_very_high_prob: parseFloat(e.target.value) })}
+                              className="flex-1"
+                            />
+                            <span className="text-lg font-bold text-red-400 w-16">
+                              {leverageSettings.leverage_multiplier_very_high_prob?.toFixed(1)}x
+                            </span>
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            Multiplier for very high probability trades (90%+)
+                          </div>
+                        </div>
+                      </>
+                    )}
+                    
+                    {!leverageSettings.enable_dynamic_leverage && (
+                      <div className="bg-gray-800 p-4 rounded-lg text-center text-gray-400">
+                        <p>🔒 Dynamic leverage is disabled</p>
+                        <p className="text-xs mt-1">Enable dynamic leverage to access these settings</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Current Leverage Preview */}
+                <div className="mt-6 p-4 bg-gray-800 rounded-lg">
+                  <h6 className="font-semibold text-cyan-400 mb-3">📊 Current Leverage Preview</h6>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {TRADING_PAIRS.map((symbol) => {
+                      const leverage = currentLeverages[symbol];
+                      if (!leverage) return null;
+                      
+                      return (
+                        <div key={symbol} className="text-center">
+                          <div className="text-sm font-semibold text-gray-300">{symbol}</div>
+                          <div className={`text-2xl font-bold ${
+                            leverage.recommended_leverage >= 5 ? 'text-red-400' :
+                            leverage.recommended_leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
+                          }`}>
+                            {leverage.recommended_leverage?.toFixed(1)}x
+                          </div>
+                          <div className={`text-xs px-2 py-1 rounded ${
+                            leverage.probability_tier === 'VERY_HIGH' ? 'bg-red-600' :
+                            leverage.probability_tier === 'HIGH' ? 'bg-yellow-600' : 'bg-blue-600'
+                          }`}>
+                            {leverage.probability_tier}
+                          </div>
+                          <div className="text-xs text-gray-400 mt-1">
+                            {(leverage.current_probability * 100).toFixed(1)}% probability
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* Configuration Summary */}
             <div className="mt-6 p-4 bg-gray-700 rounded-lg">
