@@ -222,7 +222,23 @@ class AdvancedTradingEngine:
         df['low'] = df['close'] * (1 - np.abs(np.random.normal(0, 0.0002, len(df))))
         df['open'] = df['close'].shift(1).fillna(df['close'].iloc[0])
         
-        return df
+        # Calculate support/resistance and Fibonacci levels if enabled
+        from robot_config import config_manager
+        config = config_manager.get_config()
+        
+        if config.enable_support_resistance or config.enable_fibonacci_levels:
+            support_level, resistance_level = self.find_support_resistance_levels(df)
+            
+            if config.enable_fibonacci_levels:
+                fibonacci_levels = self.calculate_fibonacci_levels(symbol, resistance_level, support_level)
+            else:
+                fibonacci_levels = []
+        else:
+            support_level = None
+            resistance_level = None
+            fibonacci_levels = []
+        
+        return df, support_level, resistance_level, fibonacci_levels
     
     def calculate_advanced_indicators(self, symbol: str) -> AdvancedTechnicalIndicators:
         """Calculate all advanced technical indicators"""
