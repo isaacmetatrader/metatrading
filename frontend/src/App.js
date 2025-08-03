@@ -317,7 +317,25 @@ const AdvancedTradingDashboard = () => {
             server: credentials.server
           });
           setIsLoggedIn(true);
-          connect(); // Auto-connect if session is valid
+          
+          // Auto-initialize system for existing session
+          setTimeout(async () => {
+            setIsLoading(true);
+            try {
+              await fetchEnhancedData();
+              await fetchSystemStatus();
+              await fetchEconomicIntelligence();
+              await fetchRobotConfig();
+              await fetchAutoTradingStatus();
+              await fetchLeverageSettings();
+              setIsConnected(true);
+            } catch (error) {
+              console.error('Error auto-connecting existing session:', error);
+            } finally {
+              setIsLoading(false);
+            }
+          }, 1000);
+          
           return true;
         } else {
           // Session expired, clear it
