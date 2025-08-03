@@ -575,6 +575,12 @@ class TradingRobotAPITester:
         self.test_risk_metrics()
         self.test_positions_endpoint()
         
+        # Auto-Trading Engine Tests
+        print("\n🤖 Testing Auto-Trading Engine...")
+        self.test_auto_trading_status()  # Check initial status
+        self.test_auto_trading_evaluations()  # Test evaluations endpoint
+        self.test_auto_trading_integration()  # Full workflow test
+        
         # Trading Tests
         print("\n💰 Testing Trading Operations...")
         self.test_trade_execution()
