@@ -174,9 +174,13 @@ class TradingStatus(BaseModel):
     daily_limit_hit: bool
     reason: str
 
-# Initialize advanced trading engine
+# Initialize advanced trading engine and auto-trading
 advanced_engine = AdvancedTradingEngine()
 time_manager = TradingTimeManager()
+
+# Initialize auto-trading engine
+from auto_trading_engine import AutoTradingEngine
+auto_engine = AutoTradingEngine(advanced_engine)
 
 # API Routes
 @api_router.get("/")
