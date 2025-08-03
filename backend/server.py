@@ -39,6 +39,13 @@ from robot_config import (
     config_manager
 )
 
+from auto_trading_engine import (
+    AutoTradingEngine,
+    TradeProbability,
+    AutoTradingStatus,
+    auto_trading_engine
+)
+
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
