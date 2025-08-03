@@ -186,6 +186,10 @@ const AdvancedTradingDashboard = () => {
       const interval = setInterval(() => {
         fetchEnhancedData();
         fetchSystemStatus();
+        // Update economic intelligence less frequently (every 30 seconds)
+        if (Date.now() % 30000 < 5000) {
+          fetchEconomicIntelligence();
+        }
       }, 5000); // Update every 5 seconds
       
       return () => clearInterval(interval);
