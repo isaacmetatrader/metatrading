@@ -796,7 +796,9 @@ const AdvancedTradingDashboard = () => {
                               <div className="flex justify-between">
                                 <span className="text-gray-400">Current Leverage:</span>
                                 <span className={`font-bold ${
-                                  currentLeverages[symbol].recommended_leverage >= 5 ? 'text-red-400' :
+                                  currentLeverages[symbol].recommended_leverage >= 50 ? 'text-purple-400' :
+                                  currentLeverages[symbol].recommended_leverage >= 10 ? 'text-red-400' :
+                                  currentLeverages[symbol].recommended_leverage >= 5 ? 'text-orange-400' :
                                   currentLeverages[symbol].recommended_leverage >= 3 ? 'text-yellow-400' : 'text-blue-400'
                                 }`}>
                                   {currentLeverages[symbol].recommended_leverage?.toFixed(1)}x
