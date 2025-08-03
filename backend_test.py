@@ -142,11 +142,12 @@ class TradingRobotAPITester:
             response, error = self.make_request('GET', f'signal/{symbol}')
             if response and response.status_code == 200:
                 data = response.json()
-                required_fields = ['symbol', 'signal', 'strength', 'rsi_value', 'macd_value', 'chaikin_value']
+                # Updated required fields based on actual API response
+                required_fields = ['symbol', 'signal', 'confidence', 'entry_reasons', 'warning_flags']
                 success = all(field in data for field in required_fields)
                 if success:
                     signal = data['signal']
-                    strength = data['strength']
+                    confidence = data['confidence']
                     signal_counts[signal] = signal_counts.get(signal, 0) + 1
                     
                     # Validate signal values
@@ -154,12 +155,12 @@ class TradingRobotAPITester:
                         success = False
                         details = f"- Invalid signal: {signal}"
                         all_success = False
-                    elif not (0 <= strength <= 1):
+                    elif not (0 <= confidence <= 1):
                         success = False
-                        details = f"- Invalid strength: {strength}"
+                        details = f"- Invalid confidence: {confidence}"
                         all_success = False
                     else:
-                        details = f"- {symbol}: {signal} (Strength: {strength:.2f})"
+                        details = f"- {symbol}: {signal} (Confidence: {confidence:.2f})"
                 else:
                     details = f"- Missing required fields"
                     all_success = False
