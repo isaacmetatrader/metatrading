@@ -507,7 +507,7 @@ async def get_risk_metrics():
     return trading_engine.get_risk_metrics()
 
 @api_router.post("/trade/{symbol}")
-async def execute_trade(symbol: str):
+async def execute_trade(symbol: str, force: bool = False):
     """Execute a trade based on current signals"""
     if symbol not in TRADING_PAIRS:
         raise HTTPException(status_code=400, detail="Symbol not supported")
@@ -515,7 +515,17 @@ async def execute_trade(symbol: str):
     indicators = trading_engine.calculate_technical_indicators(symbol)
     signal = trading_engine.generate_trade_signal(indicators)
     
-    if signal.signal in ["BUY", "SELL"]:
+    # For demonstration, allow forced trades on HOLD signals
+    if signal.signal in ["BUY", "SELL"] or (force and signal.signal == "HOLD"):
+        # If HOLD and forced, convert to BUY or SELL based on RSI
+        if signal.signal == "HOLD" and force:
+            if signal.rsi_value < 50:
+                signal.signal = "BUY"
+                signal.strength = 0.4
+            else:
+                signal.signal = "SELL"
+                signal.strength = 0.4
+        
         position = await trading_engine.open_position(symbol, signal)
         if position:
             await manager.broadcast(json.dumps({
