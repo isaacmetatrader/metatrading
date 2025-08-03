@@ -181,7 +181,12 @@ async def root():
             "News Event Avoidance",
             "Dynamic Risk Management",
             "Trailing Stops",
-            "Performance Analytics"
+            "Performance Analytics",
+            "Economic Intelligence Engine",
+            "Fundamental Analysis Integration",
+            "Real-time News Analysis",
+            "Economic Calendar Integration",
+            "Central Bank Policy Tracking"
         ]
     }
 
