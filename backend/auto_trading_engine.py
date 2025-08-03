@@ -462,22 +462,30 @@ class AutoTradingEngine:
         base_leverage = config.manual_leverage
         
         # Apply dynamic leverage based on probability thresholds
-        if probability >= 0.90:  # Very high probability (90%+)
+        if probability >= config.min_probability_for_ultra_high_leverage:  # Ultra high probability (98%+)
+            dynamic_leverage = base_leverage * config.leverage_multiplier_ultra_high_prob
+            # Use absolute max leverage for ultra high probability trades
+            max_allowed = config.absolute_max_leverage
+            logger.info(f"🚀🚀 ULTRA HIGH probability ({probability:.1%}) - Applying {config.leverage_multiplier_ultra_high_prob}x leverage multiplier (Max: {max_allowed}x)")
+        elif probability >= 0.90:  # Very high probability (90%+)
             dynamic_leverage = base_leverage * config.leverage_multiplier_very_high_prob
+            max_allowed = config.max_leverage
             logger.info(f"🚀 VERY HIGH probability ({probability:.1%}) - Applying {config.leverage_multiplier_very_high_prob}x leverage multiplier")
         elif probability >= config.min_probability_for_high_leverage:  # High probability (80%+)
             dynamic_leverage = base_leverage * config.leverage_multiplier_high_prob
+            max_allowed = config.max_leverage
             logger.info(f"📈 HIGH probability ({probability:.1%}) - Applying {config.leverage_multiplier_high_prob}x leverage multiplier")
         else:
             # Normal probability - use base leverage
             dynamic_leverage = base_leverage
+            max_allowed = config.max_leverage
             logger.info(f"📊 Normal probability ({probability:.1%}) - Using base leverage: {base_leverage}x")
         
-        # Ensure we don't exceed max leverage
-        final_leverage = min(dynamic_leverage, config.max_leverage)
+        # Ensure we don't exceed the appropriate max leverage
+        final_leverage = min(dynamic_leverage, max_allowed)
         
         if final_leverage != dynamic_leverage:
-            logger.warning(f"⚠️ Leverage capped at maximum: {config.max_leverage}x (was {dynamic_leverage:.1f}x)")
+            logger.warning(f"⚠️ Leverage capped at maximum: {max_allowed}x (was {dynamic_leverage:.1f}x)")
         
         return final_leverage
     
