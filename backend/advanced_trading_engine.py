@@ -11,7 +11,19 @@ from typing import List, Dict, Optional, Tuple
 from ta.trend import EMAIndicator
 from ta.volatility import AverageTrueRange
 from ta.momentum import ROCIndicator
-from ta.volume import VolumeSMAIndicator
+try:
+    from ta.volume import ChaikinMoneyFlowIndicator, VolumeSMAIndicator
+except ImportError:
+    # Fallback if VolumeSMAIndicator is not available
+    class VolumeSMAIndicator:
+        def __init__(self, close, volume, window=20):
+            self.volume = volume
+            self.window = window
+        
+        def volume_sma(self):
+            return pd.Series(self.volume).rolling(self.window).mean()
+    
+    from ta.volume import ChaikinMoneyFlowIndicator
 import logging
 from pydantic import BaseModel
 import random
