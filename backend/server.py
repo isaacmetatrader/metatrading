@@ -521,7 +521,7 @@ async def execute_trade(symbol: str):
             await manager.broadcast(json.dumps({
                 "type": "new_position",
                 "data": position.dict()
-            }))
+            }, cls=DateTimeEncoder))
             return {"success": True, "position": position}
         else:
             return {"success": False, "message": "Risk management prevented trade"}
